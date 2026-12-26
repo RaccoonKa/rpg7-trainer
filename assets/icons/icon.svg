@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#1d2b1f"/>
+      <stop offset="100%" stop-color="#0b100c"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#dfe8e0"/>
+      <stop offset="50%" stop-color="#9cb09f"/>
+      <stop offset="100%" stop-color="#5d7060"/>
+    </linearGradient>
+    <linearGradient id="warhead" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5a8f49"/>
+      <stop offset="60%" stop-color="#7ec465"/>
+      <stop offset="100%" stop-color="#3f6b33"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#b8783e"/>
+      <stop offset="100%" stop-color="#6e411b"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="url(#bg)" stroke="#3e7d45" stroke-width="10"/>
+  <rect x="34" y="34" width="444" height="444" rx="80" fill="none" stroke="#26472a" stroke-width="2.5" stroke-dasharray="14 10"/>
+
+  <g opacity="0.22" stroke="#62c46b" stroke-width="3" fill="none">
+    <circle cx="256" cy="256" r="158"/>
+    <circle cx="256" cy="256" r="106" stroke-dasharray="6 8"/>
+    <line x1="256" y1="68" x2="256" y2="128"/>
+    <line x1="256" y1="384" x2="256" y2="444"/>
+    <line x1="68" y1="256" x2="128" y2="256"/>
+    <line x1="384" y1="256" x2="444" y2="256"/>
+  </g>
+
+  <g transform="translate(256 256) rotate(-26) translate(-256 -256)">
+    <polygon points="62,232 96,241 96,271 62,280" fill="url(#metal)"/>
+    <rect x="96" y="241" width="66" height="30" rx="3" fill="url(#metal)"/>
+    <rect x="158" y="236" width="114" height="40" rx="10" fill="url(#wood)" stroke="#47280f" stroke-width="3"/>
+    <rect x="272" y="240" width="90" height="32" rx="3" fill="url(#metal)"/>
+
+    <rect x="176" y="232" width="10" height="48" rx="2" fill="#3a453c"/>
+    <rect x="252" y="232" width="10" height="48" rx="2" fill="#3a453c"/>
+
+    <rect x="278" y="214" width="12" height="28" rx="2" fill="#c6d6c8"/>
+    <rect x="344" y="216" width="10" height="26" rx="2" fill="#c6d6c8"/>
+
+    <path d="M276,272 L276,304 L290,304 L290,342 L310,342 L314,304 L328,304 L328,272 Z" fill="#2c352e" stroke="#6c806f" stroke-width="2.5"/>
+    <rect x="293" y="304" width="14" height="34" rx="3" fill="url(#wood)"/>
+    <path d="M312,272 L312,296 L334,296 L334,272" fill="none" stroke="#a6baa9" stroke-width="4"/>
+
+    <path d="M226,276 L226,330 L246,330 L246,276 Z" fill="url(#wood)" stroke="#47280f" stroke-width="2.5"/>
+
+    <path d="M362,243 L388,233 L420,233 L462,247 L474,247 L474,265 L462,265 L420,279 L388,279 L362,269 Z" fill="url(#warhead)" stroke="#23401c" stroke-width="3"/>
+    <rect x="474" y="250" width="10" height="12" rx="2" fill="#cfd8d0"/>
+    <line x1="388" y1="234" x2="388" y2="278" stroke="#2d5224" stroke-width="3"/>
+    <line x1="420" y1="234" x2="420" y2="278" stroke="#2d5224" stroke-width="3"/>
+  </g>
+
+  <circle cx="436" cy="76" r="14" fill="#c9383e"/>
+</svg>
