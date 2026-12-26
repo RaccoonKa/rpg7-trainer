@@ -1,0 +1,434 @@
+extends Node3D
+
+signal scenario_updated(mode_id: String, step_idx: int, step_count: int, title: String, desc: String, exploded: bool)
+
+@export var model_root_path: NodePath = NodePath("RPG7Model")
+@export var mat_rpg7: Material = preload("res://assets/materials/mat_rpg7.tres")
+@export var mat_rpg7_rocket: Material = preload("res://assets/materials/mat_rpg7_rocket.tres")
+@export var anim_duration: float = 0.55
+
+var nodes_by_name: Dictionary = {}
+var init_transforms: Dictionary = {}
+var active_tween: Tween
+var highlight_mat: StandardMaterial3D
+var interior_mat: StandardMaterial3D
+var highlighted_nodes: Array[MeshInstance3D] = []
+
+var current_mode: String = ""
+var current_step: int = 0
+var exploded_view: bool = false
+
+var current_flags: Dictionary = {
+	"rocket_out": false,
+	"rocket_split": false,
+	"usm_detached": false,
+	"firing_pin_out": false,
+	"usm_parts_out": false,
+	"hammer_cocked": false,
+	"clamp_out": false,
+	"sights_out": false,
+}
+
+const SCENARIOS: Dictionary = {
+	"partial_disassembly": [
+		{
+			"title": "1. Снять чехлы и извлечь выстрел",
+			"desc": "Убедиться в отсутствии выстрела в стволе. Снять чехлы сначала с казённой, а затем с дульной части гранатомёта. У РПГ-7Д при необходимости разобрать ствол: отжать рычаг блокировки и повернуть патрубок против часовой стрелки.",
+			"flags": {"rocket_out": true},
+			"highlight": ["rocket_warhead", "rocket_motor", "rocket_charge"],
+		},
+		{
+			"title": "2. Отделить ударно-спусковой механизм",
+			"desc": "Положить гранатомёт планкой для кронштейна оптического прицела вниз. Ключом-отвёрткой утопить разрезную часть чеки, вытолкнуть её выколоткой и, взявшись за рукоятку, отделить УСМ от ствола.",
+			"flags": {"rocket_out": true, "usm_detached": true},
+			"highlight": ["usm_housing", "hammer", "trigger", "rpg7_part_03", "rpg7_part_04"],
+		},
+		{
+			"title": "3. Отделить бойковый механизм",
+			"desc": "Повернуть гранатомёт бойковым механизмом вверх. Ключом-отвёрткой вывинтить ниппель и вынуть из основания боёк, пружину бойка и опорную втулку.",
+			"flags": {"rocket_out": true, "usm_detached": true, "firing_pin_out": true},
+			"highlight": ["firing_pin_plug"],
+		},
+		{
+			"title": "4. Отделить крышку корпуса УСМ",
+			"desc": "Ключом-отвёрткой вывинтить четыре винта и снять крышку корпуса УСМ (у гранатомёта с ночным прицелом после двух верхних винтов отделяется основание светоблокировки).",
+			"flags": {"rocket_out": true, "usm_detached": true, "firing_pin_out": true, "usm_parts_out": true},
+			"highlight": ["usm_housing", "hammer", "trigger", "rpg7_part_01", "rpg7_part_02"],
+		},
+		{
+			"title": "5. Неполная разборка завершена",
+			"desc": "Основные узлы отделены для чистки, смазки и осмотра. Не применяйте излишних усилий и резких ударов. Для обратной сборки выберите режим «Сборка (после неполной)».",
+			"flags": {"rocket_out": true, "usm_detached": true, "firing_pin_out": true, "usm_parts_out": true},
+			"highlight": [],
+		},
+	],
+	"full_disassembly": [
+		{
+			"title": "1. Снять чехлы и извлечь выстрел",
+			"desc": "Полная разборка проводится при сильном загрязнении, после дождя/снега, при смене смазки или ремонте. Снять чехлы с казённой и дульной части, извлечь выстрел из ствола.",
+			"flags": {"rocket_out": true},
+			"highlight": ["rocket_warhead", "rocket_motor", "rocket_charge"],
+		},
+		{
+			"title": "2. Разделить выстрел ПГ-7В",
+			"desc": "Отделить пороховой заряд от реактивного двигателя и осмотреть боевую часть гранаты.",
+			"flags": {"rocket_out": true, "rocket_split": true},
+			"highlight": ["rocket_warhead", "rocket_motor", "rocket_charge"],
+		},
+		{
+			"title": "3. Отделить ударно-спусковой механизм",
+			"desc": "Утопить ключом-отвёрткой разрезную часть чеки, вытолкнуть её выколоткой и отделить ударно-спусковой механизм с рукояткой от ствола.",
+			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true},
+			"highlight": ["usm_housing", "hammer", "trigger", "rpg7_part_03", "rpg7_part_04"],
+		},
+		{
+			"title": "4. Разобрать бойковый механизм",
+			"desc": "Вывинтить ниппель ключом-отвёрткой, извлечь опорную втулку, пружину и боёк из основания.",
+			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true, "firing_pin_out": true},
+			"highlight": ["firing_pin_plug"],
+		},
+		{
+			"title": "5. Разобрать УСМ",
+			"desc": "Вывинтить 4 винта крышки, извлечь щёчки, предохранитель, спусковой крючок, стержень с боевой пружиной и курок. Важно по НСД: отделять шептало при войсковой разборке запрещается!",
+			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true, "firing_pin_out": true, "usm_parts_out": true},
+			"highlight": ["usm_housing", "hammer", "trigger", "rpg7_part_01", "rpg7_part_02"],
+		},
+		{
+			"title": "6. Ослабить хомуты и осмотреть накладки",
+			"desc": "Вывинтить винты стяжных хомутов, сдвинуть хомуты и отделить деревянные теплозащитные накладки от трубы ствола.",
+			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true, "firing_pin_out": true, "usm_parts_out": true, "clamp_out": true},
+			"highlight": ["barrel_clamp", "clamp_bolt", "clamp_nut"],
+		},
+		{
+			"title": "7. Демонтировать прицельные приспособления",
+			"desc": "При ремонте или глубокой чистке демонтируются узлы механического прицела: прицельная планка с хомутиком, мушка и основания прицела.",
+			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true, "firing_pin_out": true, "usm_parts_out": true, "clamp_out": true, "sights_out": true},
+			"highlight": ["sight", "sight_adjust", "rear_sight_base", "front_sight", "front_sight_base", "front_sight_post"],
+		},
+		{
+			"title": "8. Полная разборка завершена",
+			"desc": "Все узлы гранатомёта и выстрела разобраны для глубокой чистки, смены смазки или ремонта. Для обратной сборки выберите режим «Сборка (после полной)».",
+			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true, "firing_pin_out": true, "usm_parts_out": true, "clamp_out": true, "sights_out": true},
+			"highlight": [],
+		},
+	],
+	"partial_assembly": [
+		{
+			"title": "1. Присоединить крышку корпуса УСМ",
+			"desc": "Поставить на место крышку корпуса УСМ и ввинтить четыре винта (у гранатомёта с ночным прицелом сначала ввинтить два нижних винта, затем верхними закрепить основание светоблокировки).",
+			"flags": {"rocket_out": true, "usm_detached": true, "firing_pin_out": true},
+			"highlight": ["usm_housing", "hammer", "trigger", "rpg7_part_01", "rpg7_part_02"],
+		},
+		{
+			"title": "2. Присоединить бойковый механизм",
+			"desc": "Надеть на боёк пружину, вставить опорную втулку и боёк с пружиной в основание бойкового механизма, ввинтить ниппель ключом-отвёрткой до упора в опорную втулку.",
+			"flags": {"rocket_out": true, "usm_detached": true},
+			"highlight": ["firing_pin_plug"],
+		},
+		{
+			"title": "3. Присоединить УСМ к стволу",
+			"desc": "Ввести выступ основания бойкового механизма в вырез на корпусе УСМ, прижать УСМ к стволу и вставить чеку в отверстие.",
+			"flags": {"rocket_out": true},
+			"highlight": ["usm_housing", "rpg7_part_03", "rpg7_part_04"],
+		},
+		{
+			"title": "4. Проверить правильность сборки",
+			"desc": "Поставить курок на боевой взвод и нажать на спусковой крючок — убедиться в чёткой работе УСМ и энергичном ударе курка по бойку.",
+			"flags": {"rocket_out": true, "hammer_cocked": true},
+			"highlight": ["hammer", "trigger"],
+		},
+		{
+			"title": "5. Спуск курка и надевание чехлов",
+			"desc": "Спустить курок, вернуть выстрел в исходное положение и надеть чехлы сначала на дульную, а затем на казённую часть гранатомёта.",
+			"flags": {},
+			"highlight": ["rocket_warhead", "rocket_motor", "rocket_charge"],
+		},
+		{
+			"title": "6. Сборка после неполной разборки завершена",
+			"desc": "Гранатомёт полностью собран и проверен после неполной разборки. Все узлы находятся на штатных местах.",
+			"flags": {},
+			"highlight": [],
+		},
+	],
+	"full_assembly": [
+		{
+			"title": "1. Установить прицельные приспособления",
+			"desc": "Установить на ствол основания и узлы механического прицела: прицельную планку с хомутиком и мушку.",
+			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true, "firing_pin_out": true, "usm_parts_out": true, "clamp_out": true},
+			"highlight": ["sight", "sight_adjust", "rear_sight_base", "front_sight", "front_sight_base", "front_sight_post"],
+		},
+		{
+			"title": "2. Установить накладки и затянуть хомут",
+			"desc": "Надеть деревянные теплозащитные накладки на ствол, надвинуть стяжные хомуты и надёжно затянуть их винты с гайками.",
+			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true, "firing_pin_out": true, "usm_parts_out": true},
+			"highlight": ["barrel_clamp", "clamp_bolt", "clamp_nut"],
+		},
+		{
+			"title": "3. Собрать УСМ и крышку корпуса",
+			"desc": "Установить в корпус УСМ курок, боевую пружину со стержнем, спусковой крючок, предохранитель и щёчки, затем закрыть крышку и ввинтить четыре винта.",
+			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true, "firing_pin_out": true},
+			"highlight": ["usm_housing", "hammer", "trigger", "rpg7_part_01", "rpg7_part_02"],
+		},
+		{
+			"title": "4. Присоединить бойковый механизм",
+			"desc": "Собрать боёк с пружиной и опорной втулкой, вставить в основание и закрутить ниппель ключом-отвёрткой до упора.",
+			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true},
+			"highlight": ["firing_pin_plug"],
+		},
+		{
+			"title": "5. Присоединить УСМ и вставить чеку",
+			"desc": "Совместить выступ основания бойкового механизма с вырезом на корпусе УСМ, прижать УСМ к стволу и зафиксировать чекой.",
+			"flags": {"rocket_out": true, "rocket_split": true},
+			"highlight": ["usm_housing", "rpg7_part_03", "rpg7_part_04"],
+		},
+		{
+			"title": "6. Проверить УСМ и собрать выстрел",
+			"desc": "Поставить курок на боевой взвод и проверить спуск; соединить пороховой заряд с двигателем и боевой частью выстрела ПГ-7В.",
+			"flags": {"rocket_out": true, "hammer_cocked": true},
+			"highlight": ["hammer", "rocket_warhead", "rocket_motor", "rocket_charge"],
+		},
+		{
+			"title": "7. Спуск курка и надевание чехлов",
+			"desc": "Спустить курок, разместить выстрел в штатном положении и надеть чехлы сначала на дульную, затем на казённую часть гранатомёта.",
+			"flags": {},
+			"highlight": ["rocket_warhead", "rocket_motor", "rocket_charge"],
+		},
+		{
+			"title": "8. Полная сборка завершена",
+			"desc": "Гранатомёт и выстрел полностью собраны после полной разборки, работа механизмов проверена.",
+			"flags": {},
+			"highlight": [],
+		},
+	],
+}
+
+func _ready() -> void:
+	highlight_mat = StandardMaterial3D.new()
+	highlight_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	highlight_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	highlight_mat.albedo_color = Color(0.32, 0.85, 0.38, 0.24)
+	highlight_mat.grow = true
+	highlight_mat.grow_amount = 0.0005
+	highlight_mat.no_depth_test = false
+	interior_mat = StandardMaterial3D.new()
+	interior_mat.albedo_color = Color(0.025, 0.027, 0.028, 1.0)
+	interior_mat.roughness = 0.94
+	interior_mat.metallic = 0.1
+	interior_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var root_node: Node = get_node_or_null(model_root_path)
+	if root_node:
+		_collect_and_setup(root_node)
+	_emit_idle()
+
+func _collect_and_setup(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		nodes_by_name[mi.name] = mi
+		init_transforms[mi.name] = mi.transform
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat: Material
+		if mi.name == "interior_fill":
+			mat = interior_mat
+		elif mi.name.begins_with("rocket_"):
+			mat = mat_rpg7_rocket
+		else:
+			mat = mat_rpg7
+		if mi.mesh and mi.mesh.get_surface_count() > 0:
+			for s in range(mi.mesh.get_surface_count()):
+				mi.set_surface_override_material(s, mat)
+	for child in node.get_children():
+		_collect_and_setup(child)
+
+func start_mode(mode_id: String) -> void:
+	if not SCENARIOS.has(mode_id):
+		return
+	exploded_view = false
+	current_mode = mode_id
+	current_step = 0
+	_apply_current_step()
+
+func next_step() -> void:
+	if not SCENARIOS.has(current_mode):
+		return
+	var steps: Array = SCENARIOS[current_mode]
+	if current_step < steps.size() - 1:
+		current_step += 1
+		exploded_view = false
+		_apply_current_step()
+
+func prev_step() -> void:
+	if not SCENARIOS.has(current_mode):
+		return
+	if current_step > 0:
+		current_step -= 1
+		exploded_view = false
+		_apply_current_step()
+
+func finish_current_mode() -> void:
+	if not SCENARIOS.has(current_mode):
+		return
+	var steps: Array = SCENARIOS[current_mode]
+	current_step = steps.size() - 1
+	exploded_view = false
+	_apply_current_step()
+
+func toggle_exploded_view() -> void:
+	exploded_view = not exploded_view
+	if exploded_view:
+		_clear_highlight()
+		_animate_to_state()
+		scenario_updated.emit(
+			current_mode,
+			current_step,
+			SCENARIOS[current_mode].size() if SCENARIOS.has(current_mode) else 0,
+			"Взрыв-схема РПГ-7",
+			"Все основные узлы гранатомёта и выстрела разнесены в пространстве для наглядного изучения.",
+			true
+		)
+	elif SCENARIOS.has(current_mode):
+		_apply_current_step()
+	else:
+		_reset_flags()
+		_animate_to_state()
+		_emit_idle()
+
+func _reset_flags() -> void:
+	for k in current_flags.keys():
+		current_flags[k] = false
+
+func _emit_idle() -> void:
+	scenario_updated.emit(
+		"",
+		0,
+		0,
+		"Выберите режим",
+		"Выберите один из 4 режимов выше, чтобы пройти пошаговую разборку или сборку РПГ-7 по наставлению.",
+		false
+	)
+
+func _apply_current_step() -> void:
+	var steps: Array = SCENARIOS[current_mode]
+	var step: Dictionary = steps[current_step]
+	_reset_flags()
+	var step_flags: Dictionary = step["flags"]
+	for k in step_flags.keys():
+		if current_flags.has(k):
+			current_flags[k] = step_flags[k]
+	_highlight_nodes(step["highlight"])
+	_animate_to_state()
+	scenario_updated.emit(current_mode, current_step, steps.size(), step["title"], step["desc"], false)
+
+func _clear_highlight() -> void:
+	for mi in highlighted_nodes:
+		if is_instance_valid(mi):
+			mi.material_overlay = null
+	highlighted_nodes.clear()
+
+func _highlight_nodes(names: Array) -> void:
+	_clear_highlight()
+	for n in names:
+		if nodes_by_name.has(n):
+			var mi: MeshInstance3D = nodes_by_name[n]
+			mi.material_overlay = highlight_mat
+			highlighted_nodes.append(mi)
+
+func _offset_node(targets: Dictionary, n: String, delta: Vector3) -> void:
+	if targets.has(n):
+		var t: Transform3D = targets[n]
+		t.origin += delta
+		targets[n] = t
+
+func _compute_targets() -> Dictionary:
+	var targets: Dictionary = {}
+	for n in init_transforms.keys():
+		targets[n] = init_transforms[n]
+
+	if exploded_view:
+		var offsets: Dictionary = {
+			"rocket_warhead": Vector3(0.0, 0.0, 0.62),
+			"rocket_motor": Vector3(0.0, 0.0, 0.44),
+			"rocket_charge": Vector3(0.0, 0.0, 0.26),
+			"barrel_clamp": Vector3(0.0, 0.13, 0.0),
+			"clamp_bolt": Vector3(-0.04, 0.18, 0.0),
+			"clamp_nut": Vector3(-0.08, 0.18, 0.0),
+			"sight": Vector3(0.0, 0.15, 0.0),
+			"sight_adjust": Vector3(0.0, 0.21, 0.0),
+			"rear_sight_base": Vector3(0.0, 0.08, 0.0),
+			"rpg7_part_06": Vector3(0.0, 0.04, 0.0),
+			"front_sight": Vector3(0.0, 0.14, 0.04),
+			"front_sight_post": Vector3(0.0, 0.18, 0.04),
+			"front_sight_base": Vector3(0.0, 0.07, 0.02),
+			"rpg7_part_05": Vector3(0.0, 0.03, 0.01),
+			"rear_grip": Vector3(0.0, -0.11, 0.0),
+			"usm_housing": Vector3(0.0, -0.14, 0.0),
+			"hammer": Vector3(0.0, -0.22, -0.04),
+			"trigger": Vector3(0.0, -0.22, 0.04),
+			"firing_pin_plug": Vector3(0.0, -0.06, 0.0),
+			"rpg7_part_01": Vector3(0.07, -0.14, 0.0),
+			"rpg7_part_02": Vector3(-0.07, -0.14, 0.0),
+			"rpg7_part_03": Vector3(0.08, 0.0, 0.0),
+			"rpg7_part_04": Vector3(-0.08, 0.0, 0.0),
+		}
+		for n in offsets.keys():
+			_offset_node(targets, n, offsets[n])
+		return targets
+
+	if current_flags["rocket_out"]:
+		var base_z: float = 0.50
+		var sep: float = 0.15 if current_flags["rocket_split"] else 0.0
+		_offset_node(targets, "rocket_warhead", Vector3(0.0, 0.0, base_z + sep * 2.0))
+		_offset_node(targets, "rocket_motor", Vector3(0.0, 0.0, base_z + sep))
+		_offset_node(targets, "rocket_charge", Vector3(0.0, 0.0, base_z))
+
+	if current_flags["usm_detached"]:
+		var usm_drop := Vector3(0.0, -0.14, 0.0)
+		_offset_node(targets, "usm_housing", usm_drop)
+		_offset_node(targets, "rpg7_part_03", Vector3(0.08, 0.0, 0.0))
+		_offset_node(targets, "rpg7_part_04", Vector3(-0.08, 0.0, 0.0))
+		if current_flags["usm_parts_out"]:
+			_offset_node(targets, "hammer", Vector3(0.0, -0.22, -0.04))
+			_offset_node(targets, "trigger", Vector3(0.0, -0.22, 0.04))
+			_offset_node(targets, "rpg7_part_01", Vector3(0.07, -0.14, 0.0))
+			_offset_node(targets, "rpg7_part_02", Vector3(-0.07, -0.14, 0.0))
+		else:
+			_offset_node(targets, "hammer", usm_drop)
+			_offset_node(targets, "trigger", usm_drop)
+			_offset_node(targets, "rpg7_part_01", usm_drop)
+			_offset_node(targets, "rpg7_part_02", usm_drop)
+	elif current_flags["hammer_cocked"] and targets.has("hammer"):
+		var thc: Transform3D = targets["hammer"]
+		thc.basis = Basis(Vector3.RIGHT, deg_to_rad(-52.0)) * thc.basis
+		targets["hammer"] = thc
+
+	if current_flags["firing_pin_out"]:
+		_offset_node(targets, "firing_pin_plug", Vector3(0.0, -0.06, 0.0))
+
+	if current_flags["clamp_out"]:
+		_offset_node(targets, "barrel_clamp", Vector3(0.0, 0.12, 0.0))
+		_offset_node(targets, "clamp_bolt", Vector3(-0.04, 0.17, 0.0))
+		_offset_node(targets, "clamp_nut", Vector3(-0.08, 0.17, 0.0))
+
+	if current_flags["sights_out"]:
+		_offset_node(targets, "sight", Vector3(0.0, 0.15, 0.0))
+		_offset_node(targets, "sight_adjust", Vector3(0.0, 0.21, 0.0))
+		_offset_node(targets, "rear_sight_base", Vector3(0.0, 0.08, 0.0))
+		_offset_node(targets, "rpg7_part_06", Vector3(0.0, 0.04, 0.0))
+		_offset_node(targets, "front_sight", Vector3(0.0, 0.14, 0.03))
+		_offset_node(targets, "front_sight_post", Vector3(0.0, 0.18, 0.03))
+		_offset_node(targets, "front_sight_base", Vector3(0.0, 0.07, 0.015))
+		_offset_node(targets, "rpg7_part_05", Vector3(0.0, 0.03, 0.008))
+
+	return targets
+
+func _animate_to_state() -> void:
+	if active_tween and active_tween.is_valid():
+		active_tween.kill()
+	active_tween = create_tween()
+	active_tween.set_parallel(true)
+	active_tween.set_trans(Tween.TRANS_CUBIC)
+	active_tween.set_ease(Tween.EASE_IN_OUT)
+	var targets: Dictionary = _compute_targets()
+	for n in targets.keys():
+		if nodes_by_name.has(n):
+			var mi: MeshInstance3D = nodes_by_name[n]
+			active_tween.tween_property(mi, "transform", targets[n], anim_duration)

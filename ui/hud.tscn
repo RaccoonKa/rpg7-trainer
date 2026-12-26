@@ -1,0 +1,519 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 24.0
+content_margin_top = 22.0
+content_margin_right = 24.0
+content_margin_bottom = 22.0
+bg_color = Color(0.065, 0.08, 0.068, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.36, 0.24, 0.9)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.065, 0.08, 0.068, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.38, 0.25, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_controls_red"]
+content_margin_left = 22.0
+content_margin_top = 12.0
+content_margin_right = 22.0
+content_margin_bottom = 12.0
+bg_color = Color(0.24, 0.09, 0.1, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.58, 0.22, 0.24, 0.92)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
+content_margin_left = 18.0
+content_margin_top = 13.0
+content_margin_right = 18.0
+content_margin_bottom = 13.0
+bg_color = Color(0.1, 0.13, 0.105, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22, 0.34, 0.22, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_hover"]
+content_margin_left = 18.0
+content_margin_top = 13.0
+content_margin_right = 18.0
+content_margin_bottom = 13.0
+bg_color = Color(0.145, 0.215, 0.155, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.58, 0.36, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_pressed"]
+content_margin_left = 18.0
+content_margin_top = 13.0
+content_margin_right = 18.0
+content_margin_bottom = 13.0
+bg_color = Color(0.16, 0.38, 0.2, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.82, 0.45, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exit_normal"]
+content_margin_left = 24.0
+content_margin_top = 14.0
+content_margin_right = 24.0
+content_margin_bottom = 14.0
+bg_color = Color(0.24, 0.09, 0.1, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.58, 0.22, 0.24, 0.92)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exit_hover"]
+content_margin_left = 24.0
+content_margin_top = 14.0
+content_margin_right = 24.0
+content_margin_bottom = 14.0
+bg_color = Color(0.38, 0.13, 0.15, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85, 0.32, 0.35, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exit_pressed"]
+content_margin_left = 24.0
+content_margin_top = 14.0
+content_margin_right = 24.0
+content_margin_bottom = 14.0
+bg_color = Color(0.48, 0.15, 0.18, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.95, 0.42, 0.45, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_info"]
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+bg_color = Color(0.085, 0.11, 0.09, 0.95)
+border_width_left = 3
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0.38, 0.78, 0.42, 0.95)
+corner_radius_top_left = 4
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 4
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BottomBar" type="HBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -94.0
+offset_right = -24.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="ControlsPanel" type="PanelContainer" parent="Root/BottomBar"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_controls_red")
+
+[node name="HintLabel" type="Label" parent="Root/BottomBar/ControlsPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.9, 0.91, 1.0)
+theme_override_font_sizes/font_size = 17
+text = "ЛКМ — вращение   ·   ПКМ / СКМ — сдвиг   ·   Колесо — зум   ·   F11 — оконный режим"
+vertical_alignment = 1
+
+[node name="BottomSpacer" type="Control" parent="Root/BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="CreditsPanel" type="PanelContainer" parent="Root/BottomBar"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="CreditsVBox" type="VBoxContainer" parent="Root/BottomBar/CreditsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="AuthorRow" type="HBoxContainer" parent="Root/BottomBar/CreditsPanel/CreditsVBox"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 8
+
+[node name="AuthorKey" type="Label" parent="Root/BottomBar/CreditsPanel/CreditsVBox/AuthorRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.72, 0.62, 1.0)
+theme_override_font_sizes/font_size = 16
+text = "Выполнил:"
+
+[node name="AuthorVal" type="Label" parent="Root/BottomBar/CreditsPanel/CreditsVBox/AuthorRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.97, 0.93, 1.0)
+theme_override_font_sizes/font_size = 16
+text = "Кравчук Светозар Кириллович"
+
+[node name="AdvisorRow" type="HBoxContainer" parent="Root/BottomBar/CreditsPanel/CreditsVBox"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 8
+
+[node name="AdvisorKey" type="Label" parent="Root/BottomBar/CreditsPanel/CreditsVBox/AdvisorRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.72, 0.62, 1.0)
+theme_override_font_sizes/font_size = 16
+text = "Научный руководитель:"
+
+[node name="AdvisorVal" type="Label" parent="Root/BottomBar/CreditsPanel/CreditsVBox/AdvisorRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.97, 0.93, 1.0)
+theme_override_font_sizes/font_size = 16
+text = "Рак Евгений Николаевич"
+
+[node name="TopBar" type="HBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -860.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 78.0
+grow_horizontal = 0
+alignment = 2
+theme_override_constants/separation = 14
+
+[node name="BtnSpecsDropdown" type="Button" parent="Root/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+toggle_mode = true
+theme_override_colors/font_color = Color(0.92, 0.97, 0.93, 1.0)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "Характеристики (40 мм)  ▾"
+
+[node name="BtnActionsDropdown" type="Button" parent="Root/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+toggle_mode = true
+theme_override_colors/font_color = Color(0.92, 0.97, 0.93, 1.0)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "Сборка / разборка  ▾"
+
+[node name="BtnExit" type="Button" parent="Root/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 56)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.9, 0.91, 1.0)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_exit_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_exit_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_exit_pressed")
+text = "Выход"
+
+[node name="SpecsPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -660.0
+offset_top = 90.0
+offset_right = -24.0
+offset_bottom = 760.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="SpecsVBox" type="VBoxContainer" parent="Root/SpecsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SpecsHeader" type="Label" parent="Root/SpecsPanel/SpecsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.98, 0.93, 1.0)
+theme_override_font_sizes/font_size = 22
+text = "ТТХ РПГ-7 (выстрел 40 мм ПГ-7В)"
+
+[node name="SpecsSep" type="HSeparator" parent="Root/SpecsPanel/SpecsVBox"]
+layout_mode = 2
+
+[node name="SpecsGrid" type="GridContainer" parent="Root/SpecsPanel/SpecsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 11
+columns = 2
+
+[node name="ActionsPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -560.0
+offset_top = 90.0
+offset_right = -24.0
+offset_bottom = 860.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Root/ActionsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ActionsHeader" type="Label" parent="Root/ActionsPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.98, 0.93, 1.0)
+theme_override_font_sizes/font_size = 22
+text = "Режимы сборки и разборки"
+
+[node name="Sep1" type="HSeparator" parent="Root/ActionsPanel/VBox"]
+layout_mode = 2
+
+[node name="BtnPartialDisassembly" type="Button" parent="Root/ActionsPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+toggle_mode = true
+alignment = 0
+theme_override_colors/font_color = Color(0.91, 0.97, 0.92, 1.0)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "1. Неполная разборка"
+
+[node name="BtnFullDisassembly" type="Button" parent="Root/ActionsPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+toggle_mode = true
+alignment = 0
+theme_override_colors/font_color = Color(0.91, 0.97, 0.92, 1.0)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "2. Полная разборка"
+
+[node name="BtnPartialAssembly" type="Button" parent="Root/ActionsPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+toggle_mode = true
+alignment = 0
+theme_override_colors/font_color = Color(0.91, 0.97, 0.92, 1.0)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "3. Сборка (после неполной)"
+
+[node name="BtnFullAssembly" type="Button" parent="Root/ActionsPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+toggle_mode = true
+alignment = 0
+theme_override_colors/font_color = Color(0.91, 0.97, 0.92, 1.0)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "4. Сборка (после полной)"
+
+[node name="Sep2" type="HSeparator" parent="Root/ActionsPanel/VBox"]
+layout_mode = 2
+
+[node name="InfoPanel" type="PanelContainer" parent="Root/ActionsPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_info")
+
+[node name="InfoVBox" type="VBoxContainer" parent="Root/ActionsPanel/VBox/InfoPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StepProgress" type="Label" parent="Root/ActionsPanel/VBox/InfoPanel/InfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.46, 0.88, 0.49, 1.0)
+theme_override_font_sizes/font_size = 15
+text = "Готов к работе"
+
+[node name="StepTitle" type="Label" parent="Root/ActionsPanel/VBox/InfoPanel/InfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.98, 0.93, 1.0)
+theme_override_font_sizes/font_size = 19
+text = "Выберите режим"
+autowrap_mode = 3
+
+[node name="StepScroll" type="ScrollContainer" parent="Root/ActionsPanel/VBox/InfoPanel/InfoVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StepDesc" type="Label" parent="Root/ActionsPanel/VBox/InfoPanel/InfoVBox/StepScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.74, 0.82, 0.75, 1.0)
+theme_override_font_sizes/font_size = 16
+text = "Выберите один из 4 режимов выше, чтобы пройти пошаговую разборку или сборку РПГ-7 по наставлению."
+autowrap_mode = 3
+
+[node name="StepNavRow" type="HBoxContainer" parent="Root/ActionsPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BtnPrevStep" type="Button" parent="Root/ActionsPanel/VBox/StepNavRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.97, 0.93, 1.0)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "← Назад"
+
+[node name="BtnNextStep" type="Button" parent="Root/ActionsPanel/VBox/StepNavRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.97, 0.93, 1.0)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "Далее →"
+
+[node name="BtnFinishStep" type="Button" parent="Root/ActionsPanel/VBox/StepNavRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.92, 0.84, 1.0)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "В конец"
+
+[node name="UtilRow" type="HBoxContainer" parent="Root/ActionsPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BtnExplodedView" type="Button" parent="Root/ActionsPanel/VBox/UtilRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.82, 0.9, 0.84, 1.0)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "Взрыв-схема  ·  Выкл"
+
+[node name="BtnResetCamera" type="Button" parent="Root/ActionsPanel/VBox/UtilRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.9, 0.84, 1.0)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "Сбросить камеру"

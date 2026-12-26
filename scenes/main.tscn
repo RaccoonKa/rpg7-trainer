@@ -1,0 +1,52 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/orbit_camera.gd" id="2_cam"]
+[ext_resource type="Script" path="res://scripts/rpg7_controller.gd" id="3_ctrl"]
+[ext_resource type="PackedScene" path="res://assets/models/rpg7/RPG7_prepared.glb" id="4_model"]
+[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="5_hud"]
+
+[sub_resource type="Environment" id="Environment_studio"]
+background_mode = 1
+background_color = Color(0.065, 0.075, 0.065, 1.0)
+ambient_light_source = 2
+ambient_light_color = Color(0.78, 0.82, 0.88, 1.0)
+ambient_light_energy = 0.55
+tonemap_mode = 0
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_studio")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.34202, 0.46194, 0, 0.803857, 0.594823, -0.573576, -0.48725, 0.658481, 0, 1.8, 0)
+light_color = Color(1.0, 0.97, 0.93, 1.0)
+light_energy = 1.25
+shadow_enabled = false
+
+[node name="FillLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.766044, 0.219846, -0.604023, 0, 0.939693, 0.34202, 0.642788, 0.262003, -0.719846, 0, 1.2, 0)
+light_color = Color(0.8, 0.88, 1.0, 1.0)
+light_energy = 0.6
+shadow_enabled = false
+
+[node name="RimLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.965926, -0.066987, -0.25, 0, 0.965926, -0.258819, 0.258819, 0.25, 0.933013, 0, 1.0, 0)
+light_color = Color(0.92, 0.95, 1.0, 1.0)
+light_energy = 0.4
+shadow_enabled = false
+
+[node name="OrbitCamera" type="Camera3D" parent="."]
+fov = 42.0
+near = 0.12
+far = 12.0
+script = ExtResource("2_cam")
+
+[node name="RPG7Controller" type="Node3D" parent="."]
+script = ExtResource("3_ctrl")
+
+[node name="RPG7Model" parent="RPG7Controller" instance=ExtResource("4_model")]
+
+[node name="HUD" parent="." instance=ExtResource("5_hud")]

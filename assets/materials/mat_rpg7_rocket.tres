@@ -1,0 +1,24 @@
+[gd_resource type="StandardMaterial3D" load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/rpg7/RPG7Rocket_Albedo.png" id="1_albedo"]
+[ext_resource type="Texture2D" path="res://assets/textures/rpg7/RPG7Rocket_Normal.png" id="2_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/rpg7/RPG7Rocket_Roughness.png" id="3_roughness"]
+[ext_resource type="Texture2D" path="res://assets/textures/rpg7/RPG7Rocket_Metallic.png" id="4_metallic"]
+[ext_resource type="Texture2D" path="res://assets/textures/rpg7/RPG7Rocket_AO.png" id="5_ao"]
+
+[resource]
+resource_name = "RPG7Rocket"
+transparency = 0
+cull_mode = 0
+depth_draw_mode = 1
+albedo_texture = ExtResource("1_albedo")
+metallic = 0.65
+metallic_texture = ExtResource("4_metallic")
+roughness_texture = ExtResource("3_roughness")
+normal_enabled = true
+normal_scale = 0.35
+normal_texture = ExtResource("2_normal")
+ao_enabled = true
+ao_light_affect = 0.35
+ao_texture = ExtResource("5_ao")
+texture_filter = 5
