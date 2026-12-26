@@ -1,101 +1,120 @@
-# РПГ-7 · Интерактивный 3D-тренажёр
+<div align="center">
 
-[![Godot Engine](https://img.shields.io/badge/Godot-4.8-478CBF?logo=godotengine&logoColor=white)](https://godotengine.org/)
-[![Renderer](https://img.shields.io/badge/Renderer-Vulkan%20Mobile-2E7D32)](https://godotengine.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+# RPG-7 Interactive 3D Trainer
 
-Интерактивное учебное 3D-пособие на **Godot 4.8** для изучения устройства, тактико-технических характеристик, неполной и полной разборки и сборки ручного противотанкового гранатомёта **РПГ-7** с выстрелом **ПГ-7В (40 мм)**.
+**An interactive 3D educational application for studying the design, specifications, and step-by-step disassembly & reassembly of the RPG-7 anti-tank grenade launcher.**
 
----
+[![Godot Engine](https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white)](https://godotengine.org/)
+[![Renderer](https://img.shields.io/badge/Renderer-Vulkan%20Mobile-2E7D32?style=for-the-badge&logo=vulkan&logoColor=white)](https://www.vulkan.org/)
+[![GDScript](https://img.shields.io/badge/Language-GDScript-355570?style=for-the-badge&logo=godotengine&logoColor=white)](https://docs.godotengine.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-D9A520?style=for-the-badge)](LICENSE)
 
-## Возможности
-
-- **4 пошаговых режима по Наставлению по стрелковому делу (НСД):**
-  1. **Неполная разборка** *(5 шагов)* — снятие чехлов и извлечение выстрела, отделение УСМ целиком с рукояткой и чекой, отделение бойкового механизма, снятие крышки корпуса УСМ.
-  2. **Полная разборка** *(8 шагов)* — неполная разборка, разделение выстрела ПГ-7В (БЧ, двигатель, пороховой заряд), разборка УСМ, снятие стяжного хомута, демонтаж механического прицела.
-  3. **Сборка после неполной разборки** *(6 шагов)* — строгая обратная последовательность с проверкой боевого взвода курка и спуска.
-  4. **Сборка после полной разборки** *(8 шагов)* — полный обратный порядок до штатного собранного состояния.
-- **Режим «Взрыв-схема»** — плавно разносит все ключевые узлы гранатомёта и выстрела в пространстве для наглядного осмотра.
-- **Справочник ТТХ** — выпадающая таблица тактико-технических характеристик РПГ-7 и выстрела ПГ-7В (40 мм).
-- **Подсветка активных узлов** — на каждом шаге выделяются детали, участвующие в текущей операции, с пояснением из НСД.
-- **Плавная 3D-анимация и орбитальная камера** — осмотр модели со всех сторон без проваливания внутрь геометрии.
-- **Full HD (1920×1080)** с адаптивным масштабированием интерфейса и переключением оконного/полноэкранного режима по `F11`.
+</div>
 
 ---
 
-## Управление
+## Overview
 
-| Действие | Управление |
-|---|---|
-| Вращение камеры вокруг модели | **ЛКМ** + перетаскивание |
-| Сдвиг (панорамирование) | **ПКМ** или **СКМ** + перетаскивание |
-| Приближение / отдаление | **Колесо мыши** |
-| Полноэкранный / оконный режим | **F11** |
-| Закрыть приложение | Кнопка **«Выход»** справа сверху |
+**RPG-7 Interactive 3D Trainer** is a lightweight 3D training aid built with **Godot Engine 4.8** (Vulkan Mobile renderer, Full HD `1920×1080`). It is designed for classroom and self-study demonstrations of the **RPG-7** launcher with the **PG-7V (40 mm)** grenade, following official field manual procedures.
 
 ---
 
-## Тактико-технические характеристики (РПГ-7 / ПГ-7В)
+## Key Features
 
-| Параметр | Значение |
-|---|---|
-| Год принятия на вооружение | 1961 г. |
-| Калибр ствола | 40 мм |
-| Калибр гранаты ПГ-7В | 85 мм (надкалиберная) |
-| Длина гранатомёта | 950 мм |
-| Длина гранаты / выстрела ПГ-7В | 640 мм / 925 мм |
-| Масса гранатомёта (с прицелом ПГО-7) | 6,3 кг |
-| Масса выстрела ПГ-7В | 2,2 кг |
-| Начальная скорость гранаты | 120 м/с |
-| Максимальная скорость в полёте | 300 м/с |
-| Прицельная дальность | 500 м |
-| Дальность прямого выстрела (цель 2 м) | 330 м |
-| Бронепробиваемость (ПГ-7В) | до 260 мм |
-| Боевая скорострельность | 4–6 выстр./мин |
-| Прицельные приспособления | Механический прицел / ПГО-7 |
-| Боекомплект | 5 выстрелов |
-| Расчёт | 1–2 чел. |
+- **4 Guided Step-by-Step Training Modes**
+  1. **Field Stripping (Partial Disassembly)** *(5 steps)* — cover removal & unloading, full trigger group (USM) detachment with pin extraction, firing pin assembly removal, and trigger housing inspection.
+  2. **Complete Disassembly** *(8 steps)* — field stripping plus PG-7V warhead/motor/charge separation, USM internal disassembly, barrel clamp removal, and iron sight assembly removal.
+  3. **Reassembly (After Field Stripping)** *(6 steps)* — strict reverse sequence including hammer cocking & trigger function check.
+  4. **Reassembly (After Complete Disassembly)** *(8 steps)* — full reverse reassembly back to combat-ready state.
+- **Exploded View Mode** — smoothly separates all major assemblies in 3D space for unobstructed inspection.
+- **Technical Specifications Panel** — built-in dropdown reference table covering official RPG-7 & PG-7V (40 mm) data.
+- **Active Part Highlighting & Smooth Animations** — `Tween`-driven transitions with green visual highlighting on the active component(s) at each step.
+- **Constrained Orbital Camera** — smooth 360° orbit, pan, and zoom with safety limits to prevent clipping inside the model.
+- **Tactical Dark UI** — clean, low-distraction dark-olive/black/crimson HUD scaled for `1920×1080` with instant fullscreen toggle (`F11`) and one-click exit.
 
 ---
 
-## Структура проекта
+## Controls
+
+| Action | Input |
+| :--- | :--- |
+| Orbit camera around model | **Left Mouse Button** + drag |
+| Pan camera | **Right** or **Middle Mouse Button** + drag |
+| Zoom in / out | **Mouse Wheel** |
+| Toggle Fullscreen / Windowed | **`F11`** |
+| Exit application | **Exit** button (top-right) |
+
+---
+
+## Technical Specifications (RPG-7 / PG-7V)
+
+| Parameter | Specification |
+| :--- | :--- |
+| Year Adopted | 1961 |
+| Launcher Bore Caliber | 40 mm |
+| PG-7V Warhead Caliber | 85 mm (over-caliber) |
+| Launcher Length | 950 mm |
+| PG-7V Grenade / Assembled Round Length | 640 mm / 925 mm |
+| Launcher Weight (with PGO-7 sight) | 6.3 kg |
+| PG-7V Round Weight | 2.2 kg |
+| Muzzle Velocity | 120 m/s |
+| Maximum Flight Velocity | 300 m/s |
+| Sighting Range | 500 m |
+| Point-Blank Range (2 m target) | 330 m |
+| Armor Penetration (PG-7V) | up to 260 mm RHA |
+| Rate of Fire | 4–6 rounds/min |
+| Sights | Iron sights / PGO-7 optical sight |
+| Standard Combat Load | 5 rounds |
+| Crew | 1–2 personnel |
+
+---
+
+## Project Structure
 
 ```text
+rpg7-trainer/
 ├── assets/
-│   ├── materials/          # PBR-материалы StandardMaterial3D (РПГ-7 и выстрел)
-│   ├── models/rpg7/        # Подготовленная 3D-модель (RPG7_prepared.glb)
-│   └── textures/rpg7/      # PBR-текстуры (Albedo, Normal, Roughness, Metallic, AO)
+│   ├── materials/          # PBR StandardMaterial3D resources (launcher & rocket)
+│   ├── models/rpg7/        # Prepared multi-part 3D model (RPG7_prepared.glb)
+│   └── textures/rpg7/      # PBR texture maps (Albedo, Normal, Roughness, Metallic, AO)
 ├── scenes/
-│   └── main.tscn           # Главная 3D-сцена со студийным освещением и камерой
+│   └── main.tscn           # Main 3D scene with studio lighting, camera & model
 ├── scripts/
-│   ├── main.gd             # Связывание сцены, HUD и горячих клавиш
-│   ├── orbit_camera.gd     # Орбитальная камера с ограничениями
-│   ├── rpg7_controller.gd  # Пошаговые сценарии, анимации Tween и взрыв-схема
-│   └── hud.gd              # Логика интерфейса и таблицы ТТХ
+│   ├── main.gd             # Scene coordinator, HUD bindings & F11 fullscreen toggle
+│   ├── orbit_camera.gd     # Damped orbital camera with distance/angle bounds
+│   ├── rpg7_controller.gd  # Step-by-step scenarios, Tween animations & exploded view
+│   └── hud.gd              # Dropdown menus, TTX table & step progress controller
 ├── ui/
-│   └── hud.tscn            # Интерфейс пользователя в тактической цветовой схеме
-├── project.godot           # Конфигурация проекта Godot 4.8
-└── LICENSE                 # Лицензия MIT
+│   └── hud.tscn            # Tactical dark-theme HUD scene
+├── project.godot           # Godot 4.8 project configuration
+├── LICENSE                 # MIT License
+└── README.md
 ```
 
 ---
 
-## Запуск
+## Getting Started
 
-1. Установите **Godot Engine 4.8** (или новее из ветки 4.x).
-2. Клонируйте репозиторий:
-   ```bash
-   git clone https://github.com/RaccoonKa/rpg7-trainer.git
-   ```
-3. Откройте `project.godot` в Godot Engine и нажмите **F5** для запуска.
+### Prerequisites
+
+- **Godot Engine 4.8** (or newer 4.x release) with Vulkan support.
+
+### Run Locally
+
+```bash
+git clone https://github.com/RaccoonKa/rpg7-trainer.git
+cd rpg7-trainer
+```
+
+Open `project.godot` in **Godot Engine** and press **`F5`** to launch.
 
 ---
 
-## Авторы
+## Credits
 
-- **Выполнил:** Кравчук Светозар Кириллович
-- **Научный руководитель:** Рак Евгений Николаевич
+- **Author:** Svetozar Kirillovich Kravchuk *(Кравчук Светозар Кириллович)*
+- **Academic Advisor:** Evgeny Nikolaevich Rak *(Рак Евгений Николаевич)*
 
-## Лицензия
+## License
 
-Проект распространяется под лицензией [MIT](LICENSE).
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
