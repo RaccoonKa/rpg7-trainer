@@ -24,3 +24,4 @@ Thumbs.db
 
 # Raw source archive folder (copied into assets/)
 RPG7/
+build/
