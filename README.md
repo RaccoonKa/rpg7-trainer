@@ -52,20 +52,20 @@
 | :--- | :--- |
 | Year Adopted | 1961 |
 | Launcher Bore Caliber | 40 mm |
-| PG-7V Warhead Caliber | 85 mm (over-caliber) |
+| Grenade Caliber | 70–105 mm (PG-7V: 85 mm) |
 | Launcher Length | 950 mm |
 | PG-7V Grenade / Assembled Round Length | 640 mm / 925 mm |
 | Launcher Weight (with PGO-7 sight) | 6.3 kg |
 | PG-7V Round Weight | 2.2 kg |
 | Muzzle Velocity | 120 m/s |
 | Maximum Flight Velocity | 300 m/s |
-| Sighting Range | 500 m |
-| Point-Blank Range (2 m target) | 330 m |
-| Armor Penetration (PG-7V) | up to 260 mm RHA |
+| Sighting Range | up to 500 m |
+| Maximum Range | up to 700 m |
+| Effective / Point-Blank Range | ~250 m / 330 m |
+| Armor Penetration | 260–750 mm RHA (by round type) |
 | Rate of Fire | 4–6 rounds/min |
 | Sights | Iron sights / PGO-7 optical sight |
 | Standard Combat Load | 5 rounds |
-| Crew | 1–2 personnel |
 
 ---
 
