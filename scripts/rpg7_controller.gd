@@ -47,7 +47,7 @@ const SCENARIOS: Dictionary = {
 			"title": "3. Отделить бойковый механизм",
 			"desc": "Повернуть гранатомёт бойковым механизмом вверх. Ключом-отвёрткой вывинтить ниппель и вынуть из основания боёк, пружину бойка и опорную втулку.",
 			"flags": {"rocket_out": true, "usm_detached": true, "firing_pin_out": true},
-			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_bushing", "firing_pin_plug"],
+			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_plug"],
 		},
 		{
 			"title": "4. Отделить крышку корпуса УСМ",
@@ -85,7 +85,7 @@ const SCENARIOS: Dictionary = {
 			"title": "4. Разобрать бойковый механизм",
 			"desc": "Вывинтить ниппель ключом-отвёрткой, извлечь опорную втулку, пружину и боёк из основания.",
 			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true, "firing_pin_out": true},
-			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_bushing", "firing_pin_plug"],
+			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_plug"],
 		},
 		{
 			"title": "5. Разобрать УСМ",
@@ -123,7 +123,7 @@ const SCENARIOS: Dictionary = {
 			"title": "2. Присоединить бойковый механизм",
 			"desc": "Надеть на боёк пружину, вставить опорную втулку и боёк с пружиной в основание бойкового механизма, ввинтить ниппель ключом-отвёрткой до упора в опорную втулку.",
 			"flags": {"rocket_out": true, "usm_detached": true},
-			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_bushing", "firing_pin_plug"],
+			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_plug"],
 		},
 		{
 			"title": "3. Присоединить УСМ к стволу",
@@ -173,7 +173,7 @@ const SCENARIOS: Dictionary = {
 			"title": "4. Присоединить бойковый механизм",
 			"desc": "Собрать боёк с пружиной и опорной втулкой, вставить в основание и закрутить ниппель ключом-отвёрткой до упора.",
 			"flags": {"rocket_out": true, "rocket_split": true, "usm_detached": true},
-			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_bushing", "firing_pin_plug"],
+			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_plug"],
 		},
 		{
 			"title": "5. Присоединить УСМ и вставить чеку",
@@ -365,8 +365,7 @@ func _compute_targets() -> Dictionary:
 			"trigger": Vector3(0.0, -0.22, 0.04),
 			"firing_pin": Vector3(0.0, -0.032, 0.0),
 			"firing_pin_spring": Vector3(0.0, -0.056, 0.0),
-			"firing_pin_bushing": Vector3(0.0, -0.078, 0.0),
-			"firing_pin_plug": Vector3(0.0, -0.098, 0.0),
+			"firing_pin_plug": Vector3(0.0, -0.080, 0.0),
 			"rpg7_part_01": Vector3(0.07, -0.14, 0.0),
 			"rpg7_part_02": Vector3(-0.07, -0.14, 0.0),
 			"rpg7_part_03": Vector3(0.08, 0.0, 0.0),
@@ -406,8 +405,7 @@ func _compute_targets() -> Dictionary:
 	if current_flags["firing_pin_out"]:
 		_offset_node(targets, "firing_pin", Vector3(0.0, -0.032, 0.0))
 		_offset_node(targets, "firing_pin_spring", Vector3(0.0, -0.056, 0.0))
-		_offset_node(targets, "firing_pin_bushing", Vector3(0.0, -0.078, 0.0))
-		_offset_node(targets, "firing_pin_plug", Vector3(0.0, -0.098, 0.0))
+		_offset_node(targets, "firing_pin_plug", Vector3(0.0, -0.080, 0.0))
 
 	if current_flags["clamp_out"]:
 		_offset_node(targets, "barrel_clamp", Vector3(0.0, 0.12, 0.0))
