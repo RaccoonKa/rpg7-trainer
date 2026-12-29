@@ -1,8 +1,8 @@
 extends Camera3D
 
-@export var default_target: Vector3 = Vector3(0.0, 0.15, 0.08)
-@export var default_distance: float = 1.35
-@export var default_yaw_deg: float = -35.0
+@export var default_target: Vector3 = Vector3(0.06, 0.12, 0.08)
+@export var default_distance: float = 1.48
+@export var default_yaw_deg: float = -32.0
 @export var default_pitch_deg: float = -18.0
 @export var min_distance: float = 0.24
 @export var max_distance: float = 3.2

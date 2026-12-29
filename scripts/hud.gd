@@ -5,6 +5,7 @@ signal prev_step_requested
 signal next_step_requested
 signal finish_mode_requested
 signal exploded_requested
+signal load_rocket_requested
 signal reset_camera_requested
 
 @onready var btn_specs_dd: Button = %BtnSpecsDropdown
@@ -26,6 +27,7 @@ signal reset_camera_requested
 @onready var btn_next: Button = %BtnNextStep
 @onready var btn_finish: Button = %BtnFinishStep
 @onready var btn_exploded: Button = %BtnExplodedView
+@onready var btn_load_rocket: Button = %BtnLoadRocket
 @onready var btn_reset_cam: Button = %BtnResetCamera
 
 const SPECS_ROWS: Array = [
@@ -70,6 +72,7 @@ func _ready() -> void:
 	btn_next.pressed.connect(func() -> void: next_step_requested.emit())
 	btn_finish.pressed.connect(func() -> void: finish_mode_requested.emit())
 	btn_exploded.pressed.connect(func() -> void: exploded_requested.emit())
+	btn_load_rocket.pressed.connect(func() -> void: load_rocket_requested.emit())
 	btn_reset_cam.pressed.connect(func() -> void: reset_camera_requested.emit())
 
 func _toggle_menu(which: String) -> void:
@@ -106,19 +109,21 @@ func _populate_specs() -> void:
 		specs_grid.add_child(lbl_key)
 		specs_grid.add_child(lbl_val)
 
-func update_scenario(mode_id: String, step_idx: int, step_count: int, title: String, desc: String, exploded: bool) -> void:
+func update_scenario(mode_id: String, step_idx: int, step_count: int, title: String, desc: String, exploded: bool, loaded: bool) -> void:
 	for mid in mode_buttons.keys():
 		var b: Button = mode_buttons[mid]
-		b.button_pressed = (mid == mode_id and not exploded)
+		b.button_pressed = (mid == mode_id and not exploded and not loaded)
 	btn_exploded.button_pressed = exploded
-	btn_exploded.text = "Взрыв-схема  ·  %s" % ("Активна" if exploded else "Выкл")
-	if step_count > 0 and not exploded:
+	btn_exploded.text = "Взрыв-схема  ·  %s" % ("Вкл" if exploded else "Выкл")
+	btn_load_rocket.button_pressed = loaded
+	btn_load_rocket.text = "Разрядить выстрел" if loaded else "Зарядить выстрел"
+	if step_count > 0 and not exploded and not loaded:
 		step_progress.text = "Шаг %d из %d" % [step_idx + 1, step_count]
 		btn_prev.disabled = (step_idx <= 0)
 		btn_next.disabled = (step_idx >= step_count - 1)
 		btn_finish.disabled = (step_idx >= step_count - 1)
 	else:
-		step_progress.text = "Режим обзора" if exploded else "Готов к работе"
+		step_progress.text = "Боевое положение" if loaded else ("Режим обзора" if exploded else "Походное положение")
 		btn_prev.disabled = true
 		btn_next.disabled = true
 		btn_finish.disabled = true

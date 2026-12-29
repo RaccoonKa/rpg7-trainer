@@ -16,6 +16,7 @@ func _ready() -> void:
 	hud.next_step_requested.connect(controller.next_step)
 	hud.finish_mode_requested.connect(controller.finish_current_mode)
 	hud.exploded_requested.connect(controller.toggle_exploded_view)
+	hud.load_rocket_requested.connect(controller.toggle_load_rocket)
 	hud.reset_camera_requested.connect(func() -> void: camera.reset_view(false))
 	controller.scenario_updated.connect(hud.update_scenario)
 	controller.camera_focus_requested.connect(func(t: Vector3, d: float, y: float, p: float) -> void: camera.focus_on(t, d, y, p, false))

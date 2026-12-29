@@ -340,7 +340,7 @@ anchor_right = 1.0
 offset_left = -560.0
 offset_top = 90.0
 offset_right = -24.0
-offset_bottom = 860.0
+offset_bottom = 920.0
 grow_horizontal = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
@@ -493,6 +493,19 @@ text = "В конец"
 layout_mode = 2
 theme_override_constants/separation = 10
 
+[node name="BtnLoadRocket" type="Button" parent="Root/ActionsPanel/VBox/UtilRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.88, 0.95, 0.89, 1.0)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+text = "Зарядить выстрел"
+
 [node name="BtnExplodedView" type="Button" parent="Root/ActionsPanel/VBox/UtilRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
@@ -506,11 +519,10 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
 text = "Взрыв-схема  ·  Выкл"
 
-[node name="BtnResetCamera" type="Button" parent="Root/ActionsPanel/VBox/UtilRow"]
+[node name="BtnResetCamera" type="Button" parent="Root/ActionsPanel/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.82, 0.9, 0.84, 1.0)
 theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
