@@ -37,7 +37,7 @@ var current_flags: Dictionary = {
 const CAM_FULL: Array = [Vector3(0.06, 0.12, 0.08), 1.48, -32.0, -18.0]
 const CAM_COVERS: Array = [Vector3(0.0, 0.15, 0.02), 1.56, -40.0, -15.0]
 const CAM_ROCKET: Array = [Vector3(0.22, 0.08, 0.12), 1.15, -28.0, -22.0]
-const CAM_LOADED: Array = [Vector3(0.0, 0.16, 0.18), 1.52, -35.0, -16.0]
+const CAM_LOADED: Array = [Vector3(0.02, 0.15, 0.34), 1.58, -44.0, -14.0]
 const CAM_USM: Array = [Vector3(-0.03, -0.02, 0.285), 0.46, -72.0, -8.0]
 const CAM_FIRING_PIN: Array = [Vector3(0.0, 0.04, 0.25), 0.44, -48.0, -8.0]
 const CAM_TOP: Array = [Vector3(0.0, 0.22, 0.22), 0.85, -52.0, -24.0]
@@ -287,11 +287,12 @@ func _collect_and_setup(node: Node) -> void:
 func start_mode(mode_id: String) -> void:
 	if not SCENARIOS.has(mode_id):
 		return
+	var was_loaded: bool = rocket_loaded
 	exploded_view = false
 	rocket_loaded = false
 	current_mode = mode_id
 	current_step = 0
-	_apply_current_step()
+	_apply_current_step(was_loaded)
 
 func next_step() -> void:
 	if not SCENARIOS.has(current_mode):
@@ -301,7 +302,7 @@ func next_step() -> void:
 		current_step += 1
 		exploded_view = false
 		rocket_loaded = false
-		_apply_current_step()
+		_apply_current_step(false)
 
 func prev_step() -> void:
 	if not SCENARIOS.has(current_mode):
@@ -310,7 +311,7 @@ func prev_step() -> void:
 		current_step -= 1
 		exploded_view = false
 		rocket_loaded = false
-		_apply_current_step()
+		_apply_current_step(false)
 
 func finish_current_mode() -> void:
 	if not SCENARIOS.has(current_mode):
@@ -319,9 +320,10 @@ func finish_current_mode() -> void:
 	current_step = steps.size() - 1
 	exploded_view = false
 	rocket_loaded = false
-	_apply_current_step()
+	_apply_current_step(false)
 
 func toggle_load_rocket() -> void:
+	var was_covers_on: bool = (current_flags["covers_state"] == "on" and not exploded_view)
 	rocket_loaded = not rocket_loaded
 	exploded_view = false
 	current_mode = ""
@@ -331,20 +333,39 @@ func toggle_load_rocket() -> void:
 		current_flags["covers_state"] = "aside"
 		current_flags["rocket_state"] = "loaded"
 		_highlight_nodes(["rocket_warhead", "rocket_motor", "rocket_charge"])
-		_animate_to_state()
+		var stages: Array = []
+		if was_covers_on:
+			var f1: Dictionary = _make_flags("off", "beside")
+			stages.append({"targets": _compute_targets_for(f1, false), "dur": 0.42, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		var f2: Dictionary = _make_flags("aside", "front_pre")
+		stages.append({"targets": _compute_targets_for(f2, false), "dur": 0.48, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		var f3: Dictionary = _make_flags("aside", "front_seat")
+		stages.append({"targets": _compute_targets_for(f3, false), "dur": 0.72, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
+		var f4: Dictionary = _make_flags("aside", "loaded")
+		stages.append({"targets": _compute_targets_for(f4, false), "dur": 0.25, "trans": Tween.TRANS_BACK, "ease": Tween.EASE_OUT})
+		_animate_sequence(stages)
 		camera_focus_requested.emit(CAM_LOADED[0], CAM_LOADED[1], CAM_LOADED[2], CAM_LOADED[3])
 		scenario_updated.emit(
 			"",
 			0,
 			0,
 			"Боевое положение (заряжен)",
-			"Чехлы сняты и убраны в сторону, мушка поднята, выстрел ПГ-7В заряжен в ствол гранатомёта.",
+			"Чехлы сняты и убраны в сторону, мушка поднята, выстрел ПГ-7В плавно дослан в ствол гранатомёта и зафиксирован по вырезу.",
 			false,
 			true
 		)
 	else:
 		_clear_highlight()
-		_animate_to_state()
+		var stages: Array = []
+		var u1: Dictionary = _make_flags("aside", "front_seat")
+		stages.append({"targets": _compute_targets_for(u1, false), "dur": 0.24, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_OUT})
+		var u2: Dictionary = _make_flags("aside", "front_pre")
+		stages.append({"targets": _compute_targets_for(u2, false), "dur": 0.70, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
+		var u3: Dictionary = _make_flags("off", "beside")
+		stages.append({"targets": _compute_targets_for(u3, false), "dur": 0.48, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		var u4: Dictionary = _make_flags("on", "beside")
+		stages.append({"targets": _compute_targets_for(u4, false), "dur": 0.44, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		_animate_sequence(stages)
 		camera_focus_requested.emit(CAM_FULL[0], CAM_FULL[1], CAM_FULL[2], CAM_FULL[3])
 		_emit_idle()
 
@@ -365,23 +386,28 @@ func toggle_exploded_view() -> void:
 			false
 		)
 	elif SCENARIOS.has(current_mode):
-		_apply_current_step()
+		_apply_current_step(false)
 	else:
 		_reset_flags()
 		_animate_to_state()
 		camera_focus_requested.emit(CAM_FULL[0], CAM_FULL[1], CAM_FULL[2], CAM_FULL[3])
 		_emit_idle()
 
+func _make_flags(cstate: String, rstate: String) -> Dictionary:
+	return {
+		"covers_state": cstate,
+		"rocket_state": rstate,
+		"usm_detached": false,
+		"firing_pin_out": false,
+		"usm_cover_off": false,
+		"usm_parts_out": false,
+		"hammer_cocked": false,
+		"clamp_out": false,
+		"sights_out": false,
+	}
+
 func _reset_flags() -> void:
-	current_flags["covers_state"] = "on"
-	current_flags["rocket_state"] = "beside"
-	current_flags["usm_detached"] = false
-	current_flags["firing_pin_out"] = false
-	current_flags["usm_cover_off"] = false
-	current_flags["usm_parts_out"] = false
-	current_flags["hammer_cocked"] = false
-	current_flags["clamp_out"] = false
-	current_flags["sights_out"] = false
+	current_flags = _make_flags("on", "beside")
 
 func _emit_idle() -> void:
 	scenario_updated.emit(
@@ -394,7 +420,7 @@ func _emit_idle() -> void:
 		false
 	)
 
-func _apply_current_step() -> void:
+func _apply_current_step(extract_first: bool = false) -> void:
 	var steps: Array = SCENARIOS[current_mode]
 	var step: Dictionary = steps[current_step]
 	_reset_flags()
@@ -403,7 +429,15 @@ func _apply_current_step() -> void:
 		if current_flags.has(k):
 			current_flags[k] = step_flags[k]
 	_highlight_nodes(step["highlight"])
-	_animate_to_state()
+	if extract_first:
+		var pre_flags: Dictionary = _make_flags("aside", "front_pre")
+		var stages: Array = [
+			{"targets": _compute_targets_for(pre_flags, false), "dur": 0.55, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT},
+			{"targets": _compute_targets_for(current_flags, false), "dur": anim_duration, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
+		]
+		_animate_sequence(stages)
+	else:
+		_animate_to_state()
 	if step.has("cam"):
 		var c: Array = step["cam"]
 		camera_focus_requested.emit(c[0], c[1], c[2], c[3])
@@ -439,12 +473,24 @@ func _fold_front_sight(targets: Dictionary) -> void:
 	if targets.has("front_sight_post"):
 		targets["front_sight_post"] = around_pivot * init_transforms["front_sight_post"]
 
+func _roll_rocket_around_bore(targets: Dictionary, roll_deg: float, z_offset: float) -> void:
+	var axis_pt := Vector3(0.0, 0.1621, 0.0)
+	var rot_t := Transform3D(Basis(Vector3.BACK, deg_to_rad(roll_deg)), Vector3.ZERO)
+	var around_axis := Transform3D(Basis.IDENTITY, axis_pt) * rot_t * Transform3D(Basis.IDENTITY, -axis_pt)
+	var shift := Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, z_offset))
+	for rn in ["rocket_warhead", "rocket_motor", "rocket_charge"]:
+		if targets.has(rn):
+			targets[rn] = shift * around_axis * init_transforms[rn]
+
 func _compute_targets() -> Dictionary:
+	return _compute_targets_for(current_flags, exploded_view)
+
+func _compute_targets_for(flags: Dictionary, is_exploded: bool) -> Dictionary:
 	var targets: Dictionary = {}
 	for n in init_transforms.keys():
 		targets[n] = init_transforms[n]
 
-	if exploded_view:
+	if is_exploded:
 		var offsets: Dictionary = {
 			"cover_breech": Vector3(0.0, 0.0, -0.24),
 			"cover_breech_strap": Vector3(0.0, 0.0, -0.24),
@@ -481,21 +527,21 @@ func _compute_targets() -> Dictionary:
 			_offset_node(targets, n, offsets[n])
 		return targets
 
-	var cstate: String = current_flags["covers_state"]
+	var cstate: String = flags["covers_state"]
 	if cstate == "on":
 		_fold_front_sight(targets)
 	elif cstate == "off":
 		_offset_node(targets, "cover_breech", Vector3(0.0, 0.0, -0.22))
 		_offset_node(targets, "cover_breech_strap", Vector3(0.0, 0.0, -0.22))
-		_offset_node(targets, "cover_muzzle", Vector3(0.0, 0.0, 0.22))
-		_offset_node(targets, "cover_muzzle_strap", Vector3(0.0, 0.0, 0.22))
+		_offset_node(targets, "cover_muzzle", Vector3(0.0, 0.0, 0.24))
+		_offset_node(targets, "cover_muzzle_strap", Vector3(0.0, 0.0, 0.24))
 	elif cstate == "aside":
 		_offset_node(targets, "cover_breech", Vector3(-0.22, -0.095, 0.06))
 		_offset_node(targets, "cover_breech_strap", Vector3(-0.22, -0.095, 0.06))
 		_offset_node(targets, "cover_muzzle", Vector3(-0.22, -0.125, -0.22))
 		_offset_node(targets, "cover_muzzle_strap", Vector3(-0.22, -0.125, -0.22))
 
-	var rstate: String = current_flags["rocket_state"]
+	var rstate: String = flags["rocket_state"]
 	if rstate == "beside":
 		var base_side := Vector3(0.22, -0.115, -0.34)
 		_offset_node(targets, "rocket_warhead", base_side)
@@ -506,21 +552,25 @@ func _compute_targets() -> Dictionary:
 		_offset_node(targets, "rocket_warhead", base_split + Vector3(0.0, 0.0, 0.24))
 		_offset_node(targets, "rocket_motor", base_split + Vector3(0.0, 0.0, 0.12))
 		_offset_node(targets, "rocket_charge", base_split)
+	elif rstate == "front_pre":
+		_roll_rocket_around_bore(targets, -18.0, 0.54)
+	elif rstate == "front_seat":
+		_roll_rocket_around_bore(targets, -18.0, 0.025)
 
-	if current_flags["usm_detached"]:
+	if flags["usm_detached"]:
 		var usm_drop := Vector3(0.0, -0.13, 0.0)
 		_offset_node(targets, "usm_housing", usm_drop)
 		_offset_node(targets, "rpg7_part_03", Vector3(0.075, 0.0, 0.0))
 		_offset_node(targets, "rpg7_part_04", Vector3(-0.075, 0.0, 0.0))
 
-		if current_flags["usm_cover_off"]:
+		if flags["usm_cover_off"]:
 			_offset_node(targets, "usm_cover", usm_drop + Vector3(-0.095, 0.0, 0.0))
 			_offset_node(targets, "usm_screws", usm_drop + Vector3(-0.135, 0.0, 0.0))
 		else:
 			_offset_node(targets, "usm_cover", usm_drop)
 			_offset_node(targets, "usm_screws", usm_drop)
 
-		if current_flags["usm_parts_out"]:
+		if flags["usm_parts_out"]:
 			_offset_node(targets, "usm_mainspring", usm_drop + Vector3(-0.048, 0.0, 0.0))
 			_offset_node(targets, "hammer", Vector3(0.0, -0.21, -0.055))
 			_offset_node(targets, "trigger", Vector3(0.0, -0.21, 0.055))
@@ -528,22 +578,22 @@ func _compute_targets() -> Dictionary:
 			_offset_node(targets, "usm_mainspring", usm_drop)
 			_offset_node(targets, "hammer", usm_drop)
 			_offset_node(targets, "trigger", usm_drop)
-	elif current_flags["hammer_cocked"] and targets.has("hammer"):
+	elif flags["hammer_cocked"] and targets.has("hammer"):
 		var thc: Transform3D = targets["hammer"]
 		thc.basis = Basis(Vector3.RIGHT, deg_to_rad(-52.0)) * thc.basis
 		targets["hammer"] = thc
 
-	if current_flags["firing_pin_out"]:
+	if flags["firing_pin_out"]:
 		_offset_node(targets, "firing_pin", Vector3(0.0, -0.032, 0.0))
 		_offset_node(targets, "firing_pin_spring", Vector3(0.0, -0.056, 0.0))
 		_offset_node(targets, "firing_pin_plug", Vector3(0.0, -0.080, 0.0))
 
-	if current_flags["clamp_out"]:
+	if flags["clamp_out"]:
 		_offset_node(targets, "barrel_clamp", Vector3(0.0, 0.12, 0.0))
 		_offset_node(targets, "clamp_bolt", Vector3(-0.04, 0.17, 0.0))
 		_offset_node(targets, "clamp_nut", Vector3(-0.08, 0.17, 0.0))
 
-	if current_flags["sights_out"]:
+	if flags["sights_out"]:
 		_offset_node(targets, "sight", Vector3(0.0, 0.15, 0.0))
 		_offset_node(targets, "sight_adjust", Vector3(0.0, 0.21, 0.0))
 		_offset_node(targets, "rear_sight_base", Vector3(0.0, 0.08, 0.0))
@@ -561,15 +611,30 @@ func _apply_instant_state() -> void:
 		if nodes_by_name.has(n):
 			nodes_by_name[n].transform = targets[n]
 
-func _animate_to_state() -> void:
+func _animate_sequence(stages: Array) -> void:
 	if active_tween and active_tween.is_valid():
 		active_tween.kill()
 	active_tween = create_tween()
-	active_tween.set_parallel(true)
-	active_tween.set_trans(Tween.TRANS_CUBIC)
-	active_tween.set_ease(Tween.EASE_IN_OUT)
-	var targets: Dictionary = _compute_targets()
-	for n in targets.keys():
-		if nodes_by_name.has(n):
-			var mi: MeshInstance3D = nodes_by_name[n]
-			active_tween.tween_property(mi, "transform", targets[n], anim_duration)
+	active_tween.set_parallel(false)
+	for stage in stages:
+		var targets: Dictionary = stage["targets"]
+		var dur: float = stage["dur"]
+		var tr: Tween.TransitionType = stage["trans"]
+		var ea: Tween.EaseType = stage["ease"]
+		var first_in_stage: bool = true
+		for n in targets.keys():
+			if nodes_by_name.has(n):
+				var mi: MeshInstance3D = nodes_by_name[n]
+				var tw: PropertyTweener
+				if first_in_stage:
+					tw = active_tween.tween_property(mi, "transform", targets[n], dur)
+					first_in_stage = false
+				else:
+					tw = active_tween.parallel().tween_property(mi, "transform", targets[n], dur)
+				tw.set_trans(tr).set_ease(ea)
+
+func _animate_to_state() -> void:
+	var stages: Array = [
+		{"targets": _compute_targets(), "dur": anim_duration, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
+	]
+	_animate_sequence(stages)
