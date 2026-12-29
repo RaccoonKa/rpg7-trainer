@@ -506,9 +506,26 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
 text = "Зарядить выстрел"
 
-[node name="BtnExplodedView" type="Button" parent="Root/ActionsPanel/VBox/UtilRow"]
+[node name="BtnFireShot" type="Button" parent="Root/ActionsPanel/VBox/UtilRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.98, 0.92, 0.86, 1.0)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_exit_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_exit_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_exit_pressed")
+text = "Выстрел в полёте"
+
+[node name="UtilRow2" type="HBoxContainer" parent="Root/ActionsPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BtnExplodedView" type="Button" parent="Root/ActionsPanel/VBox/UtilRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
@@ -519,10 +536,11 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
 text = "Взрыв-схема  ·  Выкл"
 
-[node name="BtnResetCamera" type="Button" parent="Root/ActionsPanel/VBox"]
+[node name="BtnResetCamera" type="Button" parent="Root/ActionsPanel/VBox/UtilRow2"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.82, 0.9, 0.84, 1.0)
 theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")

@@ -1,6 +1,6 @@
 extends Node3D
 
-signal scenario_updated(mode_id: String, step_idx: int, step_count: int, title: String, desc: String, exploded: bool, loaded: bool)
+signal scenario_updated(mode_id: String, step_idx: int, step_count: int, title: String, desc: String, exploded: bool, loaded: bool, firing: bool)
 signal camera_focus_requested(target: Vector3, distance: float, yaw_deg: float, pitch_deg: float)
 
 @export var model_root_path: NodePath = NodePath("RPG7Model")
@@ -8,19 +8,33 @@ signal camera_focus_requested(target: Vector3, distance: float, yaw_deg: float, 
 @export var mat_rpg7_rocket: Material = preload("res://assets/materials/mat_rpg7_rocket.tres")
 @export var mat_canvas: Material = preload("res://assets/materials/mat_canvas.tres")
 @export var mat_leather: Material = preload("res://assets/materials/mat_leather.tres")
+@export var mat_usm_cover: Material = preload("res://assets/materials/mat_usm_cover.tres")
 @export var anim_duration: float = 0.55
 
 var nodes_by_name: Dictionary = {}
 var init_transforms: Dictionary = {}
 var active_tween: Tween
+var vfx_tween: Tween
+var muzzle_tween: Tween
+var motor_tween: Tween
 var highlight_mat: StandardMaterial3D
 var interior_mat: StandardMaterial3D
 var highlighted_nodes: Array[MeshInstance3D] = []
+
+var backblast_root: Node3D
+var backblast_light: OmniLight3D
+var muzzle_flash_root: Node3D
+var motor_vfx_root: Node3D
+var motor_jets_holder: Node3D
+var motor_light: OmniLight3D
 
 var current_mode: String = ""
 var current_step: int = 0
 var exploded_view: bool = false
 var rocket_loaded: bool = false
+var firing_active: bool = false
+var flight_spin_active: bool = false
+var vfx_time: float = 0.0
 
 var current_flags: Dictionary = {
 	"covers_state": "on",
@@ -37,7 +51,10 @@ var current_flags: Dictionary = {
 const CAM_FULL: Array = [Vector3(0.06, 0.12, 0.08), 1.48, -32.0, -18.0]
 const CAM_COVERS: Array = [Vector3(0.0, 0.15, 0.02), 1.56, -40.0, -15.0]
 const CAM_ROCKET: Array = [Vector3(0.22, 0.08, 0.12), 1.15, -28.0, -22.0]
-const CAM_LOADED: Array = [Vector3(0.02, 0.15, 0.34), 1.58, -44.0, -14.0]
+const CAM_LOADED: Array = [Vector3(0.02, 0.15, 0.36), 1.62, -44.0, -14.0]
+const CAM_FIRE_START: Array = [Vector3(0.0, 0.16, 0.12), 1.68, -48.0, -14.0]
+const CAM_FIRE_LAUNCH: Array = [Vector3(0.0, 0.16, 0.68), 2.05, -46.0, -14.0]
+const CAM_FIRE_FLIGHT: Array = [Vector3(0.0, 0.16, 3.02), 1.12, -38.0, -14.0]
 const CAM_USM: Array = [Vector3(-0.03, -0.02, 0.285), 0.46, -72.0, -8.0]
 const CAM_FIRING_PIN: Array = [Vector3(0.0, 0.04, 0.25), 0.44, -48.0, -8.0]
 const CAM_TOP: Array = [Vector3(0.0, 0.22, 0.22), 0.85, -52.0, -24.0]
@@ -258,8 +275,198 @@ func _ready() -> void:
 	var root_node: Node = get_node_or_null(model_root_path)
 	if root_node:
 		_collect_and_setup(root_node)
+	_build_fire_vfx()
 	_apply_instant_state()
 	_emit_idle()
+
+func _process(delta: float) -> void:
+	vfx_time += delta
+	if motor_vfx_root and motor_vfx_root.visible and nodes_by_name.has("rocket_motor"):
+		var dz: float = nodes_by_name["rocket_motor"].transform.origin.z - init_transforms["rocket_motor"].origin.z
+		motor_vfx_root.position = Vector3(0.0, 0.1621, 0.455 + dz)
+		if motor_jets_holder:
+			var pulse: float = 0.92 + 0.12 * sin(vfx_time * 42.0) + 0.05 * cos(vfx_time * 73.0)
+			motor_jets_holder.scale = Vector3(1.0, 1.0, pulse)
+		if motor_light:
+			motor_light.light_energy = 2.6 + 0.7 * sin(vfx_time * 38.0)
+	if flight_spin_active:
+		var axis_pt := Vector3(0.0, 0.1621, 0.0)
+		var step_rot := Transform3D(Basis(Vector3.BACK, deg_to_rad(210.0 * delta)), Vector3.ZERO)
+		var around_axis := Transform3D(Basis.IDENTITY, axis_pt) * step_rot * Transform3D(Basis.IDENTITY, -axis_pt)
+		for rn in ["rocket_warhead", "rocket_motor", "rocket_charge"]:
+			if nodes_by_name.has(rn):
+				var mi: MeshInstance3D = nodes_by_name[rn]
+				mi.transform = around_axis * mi.transform
+
+func _make_vfx_mat(col: Color, additive: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = col
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	if additive:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	return m
+
+func _build_fire_vfx() -> void:
+	var flame_outer_mat := _make_vfx_mat(Color(1.0, 0.46, 0.08, 0.78), true)
+	var flame_core_mat := _make_vfx_mat(Color(1.0, 0.95, 0.72, 0.92), true)
+	var smoke_mat := _make_vfx_mat(Color(0.72, 0.74, 0.72, 0.34), false)
+
+	backblast_root = Node3D.new()
+	backblast_root.position = Vector3(0.0, 0.1621, -0.49)
+	backblast_root.visible = false
+	add_child(backblast_root)
+
+	var bb_outer := MeshInstance3D.new()
+	var bb_outer_mesh := CylinderMesh.new()
+	bb_outer_mesh.top_radius = 0.036
+	bb_outer_mesh.bottom_radius = 0.16
+	bb_outer_mesh.height = 0.68
+	bb_outer_mesh.radial_segments = 24
+	bb_outer.mesh = bb_outer_mesh
+	bb_outer.material_override = flame_outer_mat
+	bb_outer.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	bb_outer.position = Vector3(0.0, 0.0, -0.34)
+	bb_outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	backblast_root.add_child(bb_outer)
+
+	var bb_core := MeshInstance3D.new()
+	var bb_core_mesh := CylinderMesh.new()
+	bb_core_mesh.top_radius = 0.024
+	bb_core_mesh.bottom_radius = 0.075
+	bb_core_mesh.height = 0.38
+	bb_core_mesh.radial_segments = 20
+	bb_core.mesh = bb_core_mesh
+	bb_core.material_override = flame_core_mat
+	bb_core.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	bb_core.position = Vector3(0.0, 0.0, -0.19)
+	bb_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	backblast_root.add_child(bb_core)
+
+	for i in range(3):
+		var puff := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.095 + i * 0.048
+		sm.height = sm.radius * 2.0
+		puff.mesh = sm
+		puff.material_override = smoke_mat
+		puff.position = Vector3(0.0, 0.0, -0.24 - i * 0.24)
+		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		backblast_root.add_child(puff)
+
+	backblast_light = OmniLight3D.new()
+	backblast_light.light_color = Color(1.0, 0.62, 0.22)
+	backblast_light.light_energy = 4.5
+	backblast_light.omni_range = 2.6
+	backblast_light.position = Vector3(0.0, 0.0, -0.20)
+	backblast_root.add_child(backblast_light)
+
+	muzzle_flash_root = Node3D.new()
+	muzzle_flash_root.position = Vector3(0.0, 0.1621, 0.495)
+	muzzle_flash_root.visible = false
+	add_child(muzzle_flash_root)
+
+	var mf_core := MeshInstance3D.new()
+	var mf_mesh := SphereMesh.new()
+	mf_mesh.radius = 0.068
+	mf_mesh.height = 0.136
+	mf_core.mesh = mf_mesh
+	mf_core.material_override = flame_core_mat
+	mf_core.scale = Vector3(1.0, 1.0, 1.8)
+	mf_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	muzzle_flash_root.add_child(mf_core)
+
+	var mf_smoke := MeshInstance3D.new()
+	var mfs_mesh := SphereMesh.new()
+	mfs_mesh.radius = 0.11
+	mfs_mesh.height = 0.22
+	mf_smoke.mesh = mfs_mesh
+	mf_smoke.material_override = smoke_mat
+	mf_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	muzzle_flash_root.add_child(mf_smoke)
+
+	motor_vfx_root = Node3D.new()
+	motor_vfx_root.position = Vector3(0.0, 0.1621, 0.455)
+	motor_vfx_root.visible = false
+	add_child(motor_vfx_root)
+
+	motor_jets_holder = Node3D.new()
+	motor_vfx_root.add_child(motor_jets_holder)
+
+	for ji in range(6):
+		var ang: float = ji * TAU / 6.0
+		var pivot := Node3D.new()
+		pivot.rotation = Vector3(0.0, 0.0, ang)
+		motor_jets_holder.add_child(pivot)
+
+		var arm := Node3D.new()
+		arm.position = Vector3(0.022, 0.0, 0.0)
+		arm.rotation_degrees = Vector3(0.0, 22.0, 0.0)
+		pivot.add_child(arm)
+
+		var j_out := MeshInstance3D.new()
+		var jo_mesh := CylinderMesh.new()
+		jo_mesh.top_radius = 0.0055
+		jo_mesh.bottom_radius = 0.022
+		jo_mesh.height = 0.36
+		jo_mesh.radial_segments = 14
+		j_out.mesh = jo_mesh
+		j_out.material_override = flame_outer_mat
+		j_out.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		j_out.position = Vector3(0.0, 0.0, -0.18)
+		j_out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		arm.add_child(j_out)
+
+		var j_in := MeshInstance3D.new()
+		var ji_mesh := CylinderMesh.new()
+		ji_mesh.top_radius = 0.0035
+		ji_mesh.bottom_radius = 0.011
+		ji_mesh.height = 0.20
+		ji_mesh.radial_segments = 12
+		j_in.mesh = ji_mesh
+		j_in.material_override = flame_core_mat
+		j_in.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		j_in.position = Vector3(0.0, 0.0, -0.10)
+		j_in.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		arm.add_child(j_in)
+
+	var trail := MeshInstance3D.new()
+	var tr_mesh := CylinderMesh.new()
+	tr_mesh.top_radius = 0.028
+	tr_mesh.bottom_radius = 0.13
+	tr_mesh.height = 0.92
+	tr_mesh.radial_segments = 20
+	trail.mesh = tr_mesh
+	trail.material_override = smoke_mat
+	trail.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	trail.position = Vector3(0.0, 0.0, -0.58)
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	motor_jets_holder.add_child(trail)
+
+	motor_light = OmniLight3D.new()
+	motor_light.light_color = Color(1.0, 0.68, 0.28)
+	motor_light.light_energy = 2.8
+	motor_light.omni_range = 2.2
+	motor_light.position = Vector3(0.0, 0.0, -0.16)
+	motor_vfx_root.add_child(motor_light)
+
+func _stop_fire_vfx() -> void:
+	firing_active = false
+	flight_spin_active = false
+	if vfx_tween and vfx_tween.is_valid():
+		vfx_tween.kill()
+	if muzzle_tween and muzzle_tween.is_valid():
+		muzzle_tween.kill()
+	if motor_tween and motor_tween.is_valid():
+		motor_tween.kill()
+	if backblast_root:
+		backblast_root.visible = false
+	if muzzle_flash_root:
+		muzzle_flash_root.visible = false
+	if motor_vfx_root:
+		motor_vfx_root.visible = false
 
 func _collect_and_setup(node: Node) -> void:
 	if node is MeshInstance3D:
@@ -270,6 +477,8 @@ func _collect_and_setup(node: Node) -> void:
 		var mat: Material
 		if mi.name == "interior_fill":
 			mat = interior_mat
+		elif mi.name == "usm_cover":
+			mat = mat_usm_cover
 		elif mi.name == "cover_breech" or mi.name == "cover_muzzle":
 			mat = mat_canvas
 		elif mi.name == "cover_breech_strap" or mi.name == "cover_muzzle_strap":
@@ -288,6 +497,7 @@ func start_mode(mode_id: String) -> void:
 	if not SCENARIOS.has(mode_id):
 		return
 	var was_loaded: bool = rocket_loaded
+	_stop_fire_vfx()
 	exploded_view = false
 	rocket_loaded = false
 	current_mode = mode_id
@@ -299,6 +509,7 @@ func next_step() -> void:
 		return
 	var steps: Array = SCENARIOS[current_mode]
 	if current_step < steps.size() - 1:
+		_stop_fire_vfx()
 		current_step += 1
 		exploded_view = false
 		rocket_loaded = false
@@ -308,6 +519,7 @@ func prev_step() -> void:
 	if not SCENARIOS.has(current_mode):
 		return
 	if current_step > 0:
+		_stop_fire_vfx()
 		current_step -= 1
 		exploded_view = false
 		rocket_loaded = false
@@ -316,6 +528,7 @@ func prev_step() -> void:
 func finish_current_mode() -> void:
 	if not SCENARIOS.has(current_mode):
 		return
+	_stop_fire_vfx()
 	var steps: Array = SCENARIOS[current_mode]
 	current_step = steps.size() - 1
 	exploded_view = false
@@ -323,7 +536,9 @@ func finish_current_mode() -> void:
 	_apply_current_step(false)
 
 func toggle_load_rocket() -> void:
-	var was_covers_on: bool = (current_flags["covers_state"] == "on" and not exploded_view)
+	var was_covers_on: bool = (current_flags["covers_state"] == "on" and not exploded_view and not firing_active)
+	var was_firing: bool = firing_active
+	_stop_fire_vfx()
 	rocket_loaded = not rocket_loaded
 	exploded_view = false
 	current_mode = ""
@@ -336,9 +551,12 @@ func toggle_load_rocket() -> void:
 		var stages: Array = []
 		if was_covers_on:
 			var f1: Dictionary = _make_flags("off", "beside")
-			stages.append({"targets": _compute_targets_for(f1, false), "dur": 0.42, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
-		var f2: Dictionary = _make_flags("aside", "front_pre")
-		stages.append({"targets": _compute_targets_for(f2, false), "dur": 0.48, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+			stages.append({"targets": _compute_targets_for(f1, false), "dur": 0.40, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		if not was_firing:
+			var f2a: Dictionary = _make_flags("aside", "beside_front")
+			stages.append({"targets": _compute_targets_for(f2a, false), "dur": 0.42, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		var f2b: Dictionary = _make_flags("aside", "front_pre")
+		stages.append({"targets": _compute_targets_for(f2b, false), "dur": 0.36, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
 		var f3: Dictionary = _make_flags("aside", "front_seat")
 		stages.append({"targets": _compute_targets_for(f3, false), "dur": 0.72, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
 		var f4: Dictionary = _make_flags("aside", "loaded")
@@ -352,24 +570,165 @@ func toggle_load_rocket() -> void:
 			"Боевое положение (заряжен)",
 			"Чехлы сняты и убраны в сторону, мушка поднята, выстрел ПГ-7В плавно дослан в ствол гранатомёта и зафиксирован по вырезу.",
 			false,
-			true
+			true,
+			false
 		)
 	else:
 		_clear_highlight()
 		var stages: Array = []
 		var u1: Dictionary = _make_flags("aside", "front_seat")
-		stages.append({"targets": _compute_targets_for(u1, false), "dur": 0.24, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_OUT})
+		stages.append({"targets": _compute_targets_for(u1, false), "dur": 0.22, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_OUT})
 		var u2: Dictionary = _make_flags("aside", "front_pre")
-		stages.append({"targets": _compute_targets_for(u2, false), "dur": 0.70, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
+		stages.append({"targets": _compute_targets_for(u2, false), "dur": 0.72, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
+		var u2b: Dictionary = _make_flags("aside", "beside_front")
+		stages.append({"targets": _compute_targets_for(u2b, false), "dur": 0.34, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
 		var u3: Dictionary = _make_flags("off", "beside")
-		stages.append({"targets": _compute_targets_for(u3, false), "dur": 0.48, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		stages.append({"targets": _compute_targets_for(u3, false), "dur": 0.44, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
 		var u4: Dictionary = _make_flags("on", "beside")
-		stages.append({"targets": _compute_targets_for(u4, false), "dur": 0.44, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		stages.append({"targets": _compute_targets_for(u4, false), "dur": 0.42, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
 		_animate_sequence(stages)
 		camera_focus_requested.emit(CAM_FULL[0], CAM_FULL[1], CAM_FULL[2], CAM_FULL[3])
 		_emit_idle()
 
+func toggle_fire_shot() -> void:
+	if firing_active:
+		_stop_fire_vfx()
+		rocket_loaded = false
+		exploded_view = false
+		current_mode = ""
+		current_step = 0
+		_reset_flags()
+		_clear_highlight()
+		var r1: Dictionary = _make_flags("aside", "beside_front")
+		var r2: Dictionary = _make_flags("off", "beside")
+		var r3: Dictionary = _make_flags("on", "beside")
+		_animate_sequence([
+			{"targets": _compute_targets_for(r1, false), "dur": 0.45, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
+			{"targets": _compute_targets_for(r2, false), "dur": 0.40, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
+			{"targets": _compute_targets_for(r3, false), "dur": 0.40, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
+		])
+		camera_focus_requested.emit(CAM_FULL[0], CAM_FULL[1], CAM_FULL[2], CAM_FULL[3])
+		_emit_idle()
+		return
+
+	var already_loaded: bool = (rocket_loaded and not exploded_view)
+	var was_covers_on: bool = (current_flags["covers_state"] == "on" and not exploded_view)
+	_stop_fire_vfx()
+	firing_active = true
+	rocket_loaded = false
+	exploded_view = false
+	current_mode = ""
+	current_step = 0
+	_clear_highlight()
+	_reset_flags()
+	current_flags["covers_state"] = "aside"
+	current_flags["rocket_state"] = "flight_end"
+
+	if active_tween and active_tween.is_valid():
+		active_tween.kill()
+	active_tween = create_tween()
+	active_tween.set_parallel(false)
+
+	var pre_stages: Array = []
+	if not already_loaded:
+		if was_covers_on:
+			pre_stages.append({"targets": _compute_targets_for(_make_flags("off", "beside"), false), "dur": 0.32, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "beside_front"), false), "dur": 0.32, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "front_pre"), false), "dur": 0.28, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "loaded"), false), "dur": 0.55, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
+	for st in pre_stages:
+		_append_stage_to_tween(active_tween, st)
+
+	var f_cock: Dictionary = _make_flags("aside", "loaded")
+	f_cock["hammer_cocked"] = true
+	var f_strike: Dictionary = _make_flags("aside", "loaded")
+	var f_launch: Dictionary = _make_flags("aside", "flight_launch")
+	var f_end: Dictionary = _make_flags("aside", "flight_end")
+
+	active_tween.tween_callback(func() -> void:
+		camera_focus_requested.emit(CAM_FIRE_START[0], CAM_FIRE_START[1], CAM_FIRE_START[2], CAM_FIRE_START[3])
+		scenario_updated.emit(
+			"",
+			0,
+			3,
+			"1. Взведение, спуск и накол капсюля",
+			"Курок взводится и срывается с боевого взвода, ударяя по бойку. Воспламеняется капсюль-воспламенитель и пороховой заряд выстрела ПГ-7В.",
+			false,
+			false,
+			true
+		)
+	)
+	_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(f_cock, false), "dur": 0.28, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_OUT})
+	_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(f_strike, false), "dur": 0.12, "trans": Tween.TRANS_EXPO, "ease": Tween.EASE_IN})
+
+	active_tween.tween_callback(func() -> void:
+		_trigger_launch_vfx()
+		camera_focus_requested.emit(CAM_FIRE_LAUNCH[0], CAM_FIRE_LAUNCH[1], CAM_FIRE_LAUNCH[2], CAM_FIRE_LAUNCH[3])
+		scenario_updated.emit(
+			"",
+			1,
+			3,
+			"2. Вылет из ствола (120 м/с) и реактивная струя",
+			"Пороховой заряд полностью сгорает в стволе, разгоняя гранату до 120 м/с. Пороховые газы истекают назад через раструб (опасная зона позади стрелка — до 30 м).",
+			false,
+			false,
+			true
+		)
+	)
+	_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(f_launch, false), "dur": 0.56, "trans": Tween.TRANS_QUAD, "ease": Tween.EASE_OUT})
+
+	active_tween.tween_callback(func() -> void:
+		_trigger_motor_vfx()
+		camera_focus_requested.emit(CAM_FIRE_FLIGHT[0], CAM_FIRE_FLIGHT[1], CAM_FIRE_FLIGHT[2], CAM_FIRE_FLIGHT[3])
+		scenario_updated.emit(
+			"",
+			2,
+			3,
+			"3. Полёт и маршевый двигатель (300 м/с)",
+			"На безопасном расстоянии 10–20 м от стрелка раскрывается стабилизатор, запускается реактивный двигатель (разгон до 300 м/с) и взводится взрыватель. Поверните камеру для осмотра гранаты в полёте.",
+			false,
+			false,
+			true
+		)
+	)
+	_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(f_end, false), "dur": 1.35, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+	active_tween.tween_callback(func() -> void:
+		flight_spin_active = true
+	)
+
+func _trigger_launch_vfx() -> void:
+	if vfx_tween and vfx_tween.is_valid():
+		vfx_tween.kill()
+	vfx_tween = create_tween()
+	if backblast_root:
+		backblast_root.visible = true
+		backblast_root.scale = Vector3(0.45, 0.45, 0.25)
+		backblast_light.light_energy = 5.0
+		vfx_tween.tween_property(backblast_root, "scale", Vector3(1.25, 1.25, 1.45), 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		vfx_tween.parallel().tween_property(backblast_light, "light_energy", 0.0, 0.52)
+		vfx_tween.tween_property(backblast_root, "scale", Vector3(1.55, 1.55, 0.05), 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		vfx_tween.tween_callback(func() -> void: backblast_root.visible = false)
+	if muzzle_flash_root:
+		muzzle_flash_root.visible = true
+		muzzle_flash_root.scale = Vector3(0.4, 0.4, 0.4)
+		if muzzle_tween and muzzle_tween.is_valid():
+			muzzle_tween.kill()
+		muzzle_tween = create_tween()
+		muzzle_tween.tween_property(muzzle_flash_root, "scale", Vector3(1.35, 1.35, 1.5), 0.14).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		muzzle_tween.tween_property(muzzle_flash_root, "scale", Vector3(0.05, 0.05, 0.05), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		muzzle_tween.tween_callback(func() -> void: muzzle_flash_root.visible = false)
+
+func _trigger_motor_vfx() -> void:
+	if motor_vfx_root:
+		motor_vfx_root.visible = true
+		motor_vfx_root.scale = Vector3(0.25, 0.25, 0.15)
+		if motor_tween and motor_tween.is_valid():
+			motor_tween.kill()
+		motor_tween = create_tween()
+		motor_tween.tween_property(motor_vfx_root, "scale", Vector3.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 func toggle_exploded_view() -> void:
+	_stop_fire_vfx()
 	exploded_view = not exploded_view
 	rocket_loaded = false
 	if exploded_view:
@@ -383,6 +742,7 @@ func toggle_exploded_view() -> void:
 			"Взрыв-схема РПГ-7",
 			"Все основные узлы гранатомёта, защитные чехлы и выстрел разнесены в пространстве для наглядного изучения.",
 			true,
+			false,
 			false
 		)
 	elif SCENARIOS.has(current_mode):
@@ -415,7 +775,8 @@ func _emit_idle() -> void:
 		0,
 		0,
 		"Походное положение",
-		"Гранатомёт зачехлён, выстрел ПГ-7В размещён рядом. Выберите режим разборки/сборки или нажмите «Зарядить выстрел».",
+		"Гранатомёт зачехлён, выстрел ПГ-7В размещён рядом. Выберите режим разборки/сборки, «Зарядить выстрел» или «Выстрел в полёте».",
+		false,
 		false,
 		false
 	)
@@ -430,9 +791,11 @@ func _apply_current_step(extract_first: bool = false) -> void:
 			current_flags[k] = step_flags[k]
 	_highlight_nodes(step["highlight"])
 	if extract_first:
-		var pre_flags: Dictionary = _make_flags("aside", "front_pre")
+		var pre1: Dictionary = _make_flags("aside", "front_pre")
+		var pre2: Dictionary = _make_flags("aside", "beside_front")
 		var stages: Array = [
-			{"targets": _compute_targets_for(pre_flags, false), "dur": 0.55, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT},
+			{"targets": _compute_targets_for(pre1, false), "dur": 0.55, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT},
+			{"targets": _compute_targets_for(pre2, false), "dur": 0.30, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
 			{"targets": _compute_targets_for(current_flags, false), "dur": anim_duration, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
 		]
 		_animate_sequence(stages)
@@ -441,7 +804,7 @@ func _apply_current_step(extract_first: bool = false) -> void:
 	if step.has("cam"):
 		var c: Array = step["cam"]
 		camera_focus_requested.emit(c[0], c[1], c[2], c[3])
-	scenario_updated.emit(current_mode, current_step, steps.size(), step["title"], step["desc"], false, false)
+	scenario_updated.emit(current_mode, current_step, steps.size(), step["title"], step["desc"], false, false, false)
 
 func _clear_highlight() -> void:
 	for mi in highlighted_nodes:
@@ -547,15 +910,24 @@ func _compute_targets_for(flags: Dictionary, is_exploded: bool) -> Dictionary:
 		_offset_node(targets, "rocket_warhead", base_side)
 		_offset_node(targets, "rocket_motor", base_side)
 		_offset_node(targets, "rocket_charge", base_side)
+	elif rstate == "beside_front":
+		var bf := Vector3(0.22, 0.0, 0.62)
+		_offset_node(targets, "rocket_warhead", bf)
+		_offset_node(targets, "rocket_motor", bf)
+		_offset_node(targets, "rocket_charge", bf)
 	elif rstate == "beside_split":
 		var base_split := Vector3(0.22, -0.115, -0.44)
 		_offset_node(targets, "rocket_warhead", base_split + Vector3(0.0, 0.0, 0.24))
 		_offset_node(targets, "rocket_motor", base_split + Vector3(0.0, 0.0, 0.12))
 		_offset_node(targets, "rocket_charge", base_split)
 	elif rstate == "front_pre":
-		_roll_rocket_around_bore(targets, -18.0, 0.54)
+		_roll_rocket_around_bore(targets, -18.0, 0.62)
 	elif rstate == "front_seat":
 		_roll_rocket_around_bore(targets, -18.0, 0.025)
+	elif rstate == "flight_launch":
+		_roll_rocket_around_bore(targets, 45.0, 1.08)
+	elif rstate == "flight_end":
+		_roll_rocket_around_bore(targets, 165.0, 2.62)
 
 	if flags["usm_detached"]:
 		var usm_drop := Vector3(0.0, -0.13, 0.0)
@@ -611,27 +983,30 @@ func _apply_instant_state() -> void:
 		if nodes_by_name.has(n):
 			nodes_by_name[n].transform = targets[n]
 
+func _append_stage_to_tween(tw_root: Tween, stage: Dictionary) -> void:
+	var targets: Dictionary = stage["targets"]
+	var dur: float = stage["dur"]
+	var tr: Tween.TransitionType = stage["trans"]
+	var ea: Tween.EaseType = stage["ease"]
+	var first_in_stage: bool = true
+	for n in targets.keys():
+		if nodes_by_name.has(n):
+			var mi: MeshInstance3D = nodes_by_name[n]
+			var tw: PropertyTweener
+			if first_in_stage:
+				tw = tw_root.tween_property(mi, "transform", targets[n], dur)
+				first_in_stage = false
+			else:
+				tw = tw_root.parallel().tween_property(mi, "transform", targets[n], dur)
+			tw.set_trans(tr).set_ease(ea)
+
 func _animate_sequence(stages: Array) -> void:
 	if active_tween and active_tween.is_valid():
 		active_tween.kill()
 	active_tween = create_tween()
 	active_tween.set_parallel(false)
 	for stage in stages:
-		var targets: Dictionary = stage["targets"]
-		var dur: float = stage["dur"]
-		var tr: Tween.TransitionType = stage["trans"]
-		var ea: Tween.EaseType = stage["ease"]
-		var first_in_stage: bool = true
-		for n in targets.keys():
-			if nodes_by_name.has(n):
-				var mi: MeshInstance3D = nodes_by_name[n]
-				var tw: PropertyTweener
-				if first_in_stage:
-					tw = active_tween.tween_property(mi, "transform", targets[n], dur)
-					first_in_stage = false
-				else:
-					tw = active_tween.parallel().tween_property(mi, "transform", targets[n], dur)
-				tw.set_trans(tr).set_ease(ea)
+		_append_stage_to_tween(active_tween, stage)
 
 func _animate_to_state() -> void:
 	var stages: Array = [

@@ -5,14 +5,14 @@ extends Camera3D
 @export var default_yaw_deg: float = -32.0
 @export var default_pitch_deg: float = -18.0
 @export var min_distance: float = 0.24
-@export var max_distance: float = 3.2
+@export var max_distance: float = 4.2
 @export var min_pitch_deg: float = -75.0
 @export var max_pitch_deg: float = 75.0
 @export var rotate_speed: float = 0.006
 @export var pan_speed: float = 0.0012
 @export var zoom_step: float = 0.12
 @export var smooth_speed: float = 10.0
-@export var pan_limit: Vector3 = Vector3(0.8, 0.6, 1.2)
+@export var pan_limit: Vector3 = Vector3(1.2, 0.8, 4.2)
 
 var target: Vector3
 var desired_target: Vector3
