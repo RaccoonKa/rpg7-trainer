@@ -27,6 +27,9 @@ var muzzle_flash_root: Node3D
 var motor_vfx_root: Node3D
 var motor_jets_holder: Node3D
 var motor_light: OmniLight3D
+var stabilizer_root: Node3D
+var stabilizer_fins: Array[Node3D] = []
+var fin_tween: Tween
 
 var current_mode: String = ""
 var current_step: int = 0
@@ -281,111 +284,153 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	vfx_time += delta
-	if motor_vfx_root and motor_vfx_root.visible and nodes_by_name.has("rocket_motor"):
+	if nodes_by_name.has("rocket_motor"):
 		var dz: float = nodes_by_name["rocket_motor"].transform.origin.z - init_transforms["rocket_motor"].origin.z
-		motor_vfx_root.position = Vector3(0.0, 0.1621, 0.455 + dz)
-		if motor_jets_holder:
-			var pulse: float = 0.92 + 0.12 * sin(vfx_time * 42.0) + 0.05 * cos(vfx_time * 73.0)
-			motor_jets_holder.scale = Vector3(1.0, 1.0, pulse)
-		if motor_light:
-			motor_light.light_energy = 2.6 + 0.7 * sin(vfx_time * 38.0)
+		if motor_vfx_root and motor_vfx_root.visible:
+			motor_vfx_root.position = Vector3(0.0, 0.1621, 0.455 + dz)
+			if motor_jets_holder:
+				var pulse: float = 0.94 + 0.10 * sin(vfx_time * 48.0) + 0.04 * cos(vfx_time * 83.0)
+				motor_jets_holder.scale = Vector3(1.0, 1.0, pulse)
+			if motor_light:
+				motor_light.light_energy = 2.6 + 0.65 * sin(vfx_time * 44.0)
+		if stabilizer_root and stabilizer_root.visible:
+			stabilizer_root.position = Vector3(0.0, 0.1621, 0.250 + dz)
+			if flight_spin_active:
+				stabilizer_root.rotation.z += deg_to_rad(210.0 * delta)
 	if flight_spin_active:
 		var axis_pt := Vector3(0.0, 0.1621, 0.0)
 		var step_rot := Transform3D(Basis(Vector3.BACK, deg_to_rad(210.0 * delta)), Vector3.ZERO)
 		var around_axis := Transform3D(Basis.IDENTITY, axis_pt) * step_rot * Transform3D(Basis.IDENTITY, -axis_pt)
-		for rn in ["rocket_warhead", "rocket_motor", "rocket_charge"]:
+		for rn in ["rocket_warhead", "rocket_motor"]:
 			if nodes_by_name.has(rn):
 				var mi: MeshInstance3D = nodes_by_name[rn]
 				mi.transform = around_axis * mi.transform
 
-func _make_vfx_mat(col: Color, additive: bool) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = col
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	if additive:
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	return m
+func _make_jet_flame_mat(intensity: float, speed: float) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+uniform float intensity = 1.3;
+uniform float speed = 34.0;
+void vertex() {
+	float t = UV.y;
+	float pinch = 1.0 + 0.22 * sin(t * 20.0 - TIME * speed) * (1.0 - t) * smoothstep(0.0, 0.12, t);
+	VERTEX.xz *= pinch;
+}
+void fragment() {
+	float t = UV.y;
+	float turb = 0.78 + 0.22 * sin(UV.x * 25.13 + TIME * 19.0) * sin(t * 28.0 - TIME * speed);
+	float diamond = 0.85 + 0.30 * pow(max(0.0, sin(t * 22.0)), 2.0) * (1.0 - t);
+	float fres = pow(clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 0.65);
+	float fade_head = smoothstep(0.0, 0.06, t);
+	float fade_tail = pow(clamp(1.0 - t, 0.0, 1.0), 1.45);
+	vec3 c_core = vec3(1.0, 0.97, 0.86);
+	vec3 c_mid = vec3(1.0, 0.56, 0.10);
+	vec3 c_tip = vec3(0.92, 0.18, 0.02);
+	vec3 col = mix(c_core, c_mid, smoothstep(0.06, 0.38, t));
+	col = mix(col, c_tip, smoothstep(0.38, 0.88, t));
+	ALBEDO = col * intensity * diamond * turb;
+	ALPHA = clamp(fade_head * fade_tail * fres * turb * 0.95, 0.0, 1.0);
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("intensity", intensity)
+	sm.set_shader_parameter("speed", speed)
+	return sm
+
+func _make_smoke_cone_mat(opacity: float) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform float opacity = 0.26;
+void fragment() {
+	float t = UV.y;
+	float wisp = 0.72 + 0.28 * sin(UV.x * 18.85 + t * 14.0 - TIME * 12.0);
+	float fres = pow(clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 0.85);
+	float fade = smoothstep(0.0, 0.16, t) * pow(clamp(1.0 - t, 0.0, 1.0), 1.6);
+	ALBEDO = vec3(0.76, 0.77, 0.74);
+	ALPHA = clamp(opacity * fade * fres * wisp, 0.0, 1.0);
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("opacity", opacity)
+	return sm
+
+func _make_sharp_cone(top_r: float, bot_r: float, h: float, mat: Material, segs: int = 16) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = top_r
+	cm.bottom_radius = bot_r
+	cm.height = h
+	cm.radial_segments = segs
+	cm.rings = 12
+	cm.cap_top = false
+	cm.cap_bottom = false
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	mi.position = Vector3(0.0, 0.0, -h * 0.5)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 func _build_fire_vfx() -> void:
-	var flame_outer_mat := _make_vfx_mat(Color(1.0, 0.46, 0.08, 0.78), true)
-	var flame_core_mat := _make_vfx_mat(Color(1.0, 0.95, 0.72, 0.92), true)
-	var smoke_mat := _make_vfx_mat(Color(0.72, 0.74, 0.72, 0.34), false)
+	var jet_outer_mat := _make_jet_flame_mat(1.35, 38.0)
+	var jet_core_mat := _make_jet_flame_mat(2.1, 46.0)
+	var smoke_jet_mat := _make_smoke_cone_mat(0.24)
+	var smoke_bb_mat := _make_smoke_cone_mat(0.32)
 
 	backblast_root = Node3D.new()
 	backblast_root.position = Vector3(0.0, 0.1621, -0.49)
 	backblast_root.visible = false
 	add_child(backblast_root)
 
-	var bb_outer := MeshInstance3D.new()
-	var bb_outer_mesh := CylinderMesh.new()
-	bb_outer_mesh.top_radius = 0.036
-	bb_outer_mesh.bottom_radius = 0.16
-	bb_outer_mesh.height = 0.68
-	bb_outer_mesh.radial_segments = 24
-	bb_outer.mesh = bb_outer_mesh
-	bb_outer.material_override = flame_outer_mat
-	bb_outer.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	bb_outer.position = Vector3(0.0, 0.0, -0.34)
-	bb_outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	backblast_root.add_child(bb_outer)
+	backblast_root.add_child(_make_sharp_cone(0.052, 0.002, 0.88, jet_outer_mat, 22))
+	backblast_root.add_child(_make_sharp_cone(0.028, 0.001, 0.48, jet_core_mat, 18))
+	backblast_root.add_child(_make_sharp_cone(0.056, 0.16, 1.18, smoke_bb_mat, 22))
 
-	var bb_core := MeshInstance3D.new()
-	var bb_core_mesh := CylinderMesh.new()
-	bb_core_mesh.top_radius = 0.024
-	bb_core_mesh.bottom_radius = 0.075
-	bb_core_mesh.height = 0.38
-	bb_core_mesh.radial_segments = 20
-	bb_core.mesh = bb_core_mesh
-	bb_core.material_override = flame_core_mat
-	bb_core.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	bb_core.position = Vector3(0.0, 0.0, -0.19)
-	bb_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	backblast_root.add_child(bb_core)
-
-	for i in range(3):
-		var puff := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.095 + i * 0.048
-		sm.height = sm.radius * 2.0
-		puff.mesh = sm
-		puff.material_override = smoke_mat
-		puff.position = Vector3(0.0, 0.0, -0.24 - i * 0.24)
-		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		backblast_root.add_child(puff)
+	for bi in range(4):
+		var bp := Node3D.new()
+		bp.rotation = Vector3(0.0, 0.0, bi * PI * 0.5 + 0.35)
+		backblast_root.add_child(bp)
+		var barm := Node3D.new()
+		barm.position = Vector3(0.036, 0.0, 0.0)
+		barm.rotation_degrees = Vector3(0.0, 14.0, 0.0)
+		bp.add_child(barm)
+		barm.add_child(_make_sharp_cone(0.014, 0.001, 0.52, jet_outer_mat, 12))
 
 	backblast_light = OmniLight3D.new()
 	backblast_light.light_color = Color(1.0, 0.62, 0.22)
 	backblast_light.light_energy = 4.5
 	backblast_light.omni_range = 2.6
-	backblast_light.position = Vector3(0.0, 0.0, -0.20)
+	backblast_light.position = Vector3(0.0, 0.0, -0.22)
 	backblast_root.add_child(backblast_light)
 
 	muzzle_flash_root = Node3D.new()
-	muzzle_flash_root.position = Vector3(0.0, 0.1621, 0.495)
+	muzzle_flash_root.position = Vector3(0.0, 0.1621, 0.485)
 	muzzle_flash_root.visible = false
 	add_child(muzzle_flash_root)
 
-	var mf_core := MeshInstance3D.new()
-	var mf_mesh := SphereMesh.new()
-	mf_mesh.radius = 0.068
-	mf_mesh.height = 0.136
-	mf_core.mesh = mf_mesh
-	mf_core.material_override = flame_core_mat
-	mf_core.scale = Vector3(1.0, 1.0, 1.8)
-	mf_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	muzzle_flash_root.add_child(mf_core)
+	var mf_fwd := _make_sharp_cone(0.032, 0.001, 0.36, jet_core_mat, 16)
+	mf_fwd.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	mf_fwd.position = Vector3(0.0, 0.0, 0.18)
+	muzzle_flash_root.add_child(mf_fwd)
 
-	var mf_smoke := MeshInstance3D.new()
-	var mfs_mesh := SphereMesh.new()
-	mfs_mesh.radius = 0.11
-	mfs_mesh.height = 0.22
-	mf_smoke.mesh = mfs_mesh
-	mf_smoke.material_override = smoke_mat
-	mf_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	muzzle_flash_root.add_child(mf_smoke)
+	for mi_idx in range(4):
+		var mp := Node3D.new()
+		mp.rotation = Vector3(0.0, 0.0, mi_idx * PI * 0.5 + 0.4)
+		muzzle_flash_root.add_child(mp)
+		var marm := Node3D.new()
+		marm.position = Vector3(0.022, 0.0, 0.02)
+		marm.rotation_degrees = Vector3(0.0, -40.0, 0.0)
+		mp.add_child(marm)
+		var spk := _make_sharp_cone(0.014, 0.001, 0.22, jet_outer_mat, 12)
+		spk.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		spk.position = Vector3(0.0, 0.0, 0.11)
+		marm.add_child(spk)
 
 	motor_vfx_root = Node3D.new()
 	motor_vfx_root.position = Vector3(0.0, 0.1621, 0.455)
@@ -402,55 +447,76 @@ func _build_fire_vfx() -> void:
 		motor_jets_holder.add_child(pivot)
 
 		var arm := Node3D.new()
-		arm.position = Vector3(0.022, 0.0, 0.0)
-		arm.rotation_degrees = Vector3(0.0, 22.0, 0.0)
+		arm.position = Vector3(0.021, 0.0, 0.0)
+		arm.rotation_degrees = Vector3(0.0, 21.0, 0.0)
 		pivot.add_child(arm)
 
-		var j_out := MeshInstance3D.new()
-		var jo_mesh := CylinderMesh.new()
-		jo_mesh.top_radius = 0.0055
-		jo_mesh.bottom_radius = 0.022
-		jo_mesh.height = 0.36
-		jo_mesh.radial_segments = 14
-		j_out.mesh = jo_mesh
-		j_out.material_override = flame_outer_mat
-		j_out.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-		j_out.position = Vector3(0.0, 0.0, -0.18)
-		j_out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		arm.add_child(j_out)
+		arm.add_child(_make_sharp_cone(0.0085, 0.0004, 0.46, jet_outer_mat, 14))
+		arm.add_child(_make_sharp_cone(0.0048, 0.0002, 0.26, jet_core_mat, 12))
 
-		var j_in := MeshInstance3D.new()
-		var ji_mesh := CylinderMesh.new()
-		ji_mesh.top_radius = 0.0035
-		ji_mesh.bottom_radius = 0.011
-		ji_mesh.height = 0.20
-		ji_mesh.radial_segments = 12
-		j_in.mesh = ji_mesh
-		j_in.material_override = flame_core_mat
-		j_in.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-		j_in.position = Vector3(0.0, 0.0, -0.10)
-		j_in.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		arm.add_child(j_in)
-
-	var trail := MeshInstance3D.new()
-	var tr_mesh := CylinderMesh.new()
-	tr_mesh.top_radius = 0.028
-	tr_mesh.bottom_radius = 0.13
-	tr_mesh.height = 0.92
-	tr_mesh.radial_segments = 20
-	trail.mesh = tr_mesh
-	trail.material_override = smoke_mat
-	trail.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	trail.position = Vector3(0.0, 0.0, -0.58)
-	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var trail := _make_sharp_cone(0.016, 0.085, 1.05, smoke_jet_mat, 18)
+	trail.position = Vector3(0.0, 0.0, -0.62)
 	motor_jets_holder.add_child(trail)
 
 	motor_light = OmniLight3D.new()
 	motor_light.light_color = Color(1.0, 0.68, 0.28)
 	motor_light.light_energy = 2.8
 	motor_light.omni_range = 2.2
-	motor_light.position = Vector3(0.0, 0.0, -0.16)
+	motor_light.position = Vector3(0.0, 0.0, -0.18)
 	motor_vfx_root.add_child(motor_light)
+
+	stabilizer_root = Node3D.new()
+	stabilizer_root.position = Vector3(0.0, 0.1621, 0.250)
+	stabilizer_root.visible = false
+	add_child(stabilizer_root)
+
+	var tail_tube := MeshInstance3D.new()
+	var tt_mesh := CylinderMesh.new()
+	tt_mesh.top_radius = 0.0085
+	tt_mesh.bottom_radius = 0.0075
+	tt_mesh.height = 0.22
+	tt_mesh.radial_segments = 20
+	tail_tube.mesh = tt_mesh
+	tail_tube.material_override = mat_rpg7
+	tail_tube.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	tail_tube.position = Vector3(0.0, 0.0, -0.11)
+	tail_tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stabilizer_root.add_child(tail_tube)
+
+	var tail_ring := MeshInstance3D.new()
+	var tr_ring := CylinderMesh.new()
+	tr_ring.top_radius = 0.0135
+	tr_ring.bottom_radius = 0.0135
+	tr_ring.height = 0.018
+	tr_ring.radial_segments = 20
+	tail_ring.mesh = tr_ring
+	tail_ring.material_override = mat_rpg7_rocket
+	tail_ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	tail_ring.position = Vector3(0.0, 0.0, -0.21)
+	tail_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stabilizer_root.add_child(tail_ring)
+
+	stabilizer_fins.clear()
+	for fi in range(4):
+		var f_radial := Node3D.new()
+		f_radial.rotation = Vector3(0.0, 0.0, fi * PI * 0.5 + PI * 0.25)
+		f_radial.position = Vector3(0.0, 0.0, -0.195)
+		stabilizer_root.add_child(f_radial)
+
+		var f_hinge := Node3D.new()
+		f_hinge.position = Vector3(0.009, 0.0, 0.0)
+		f_radial.add_child(f_hinge)
+
+		var blade := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.0022, 0.026, 0.132)
+		blade.mesh = bm
+		blade.material_override = mat_rpg7
+		blade.position = Vector3(0.0, 0.0, 0.066)
+		blade.rotation_degrees = Vector3(0.0, 0.0, 8.0)
+		blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		f_hinge.add_child(blade)
+		stabilizer_fins.append(f_hinge)
 
 func _stop_fire_vfx() -> void:
 	firing_active = false
@@ -461,12 +527,21 @@ func _stop_fire_vfx() -> void:
 		muzzle_tween.kill()
 	if motor_tween and motor_tween.is_valid():
 		motor_tween.kill()
+	if fin_tween and fin_tween.is_valid():
+		fin_tween.kill()
 	if backblast_root:
 		backblast_root.visible = false
 	if muzzle_flash_root:
 		muzzle_flash_root.visible = false
 	if motor_vfx_root:
 		motor_vfx_root.visible = false
+	if stabilizer_root:
+		stabilizer_root.visible = false
+		stabilizer_root.rotation = Vector3.ZERO
+	for fh in stabilizer_fins:
+		fh.rotation_degrees = Vector3.ZERO
+	if nodes_by_name.has("rocket_charge"):
+		nodes_by_name["rocket_charge"].visible = true
 
 func _collect_and_setup(node: Node) -> void:
 	if node is MeshInstance3D:
@@ -663,13 +738,14 @@ func toggle_fire_shot() -> void:
 
 	active_tween.tween_callback(func() -> void:
 		_trigger_launch_vfx()
+		_trigger_stabilizer_unfold()
 		camera_focus_requested.emit(CAM_FIRE_LAUNCH[0], CAM_FIRE_LAUNCH[1], CAM_FIRE_LAUNCH[2], CAM_FIRE_LAUNCH[3])
 		scenario_updated.emit(
 			"",
 			1,
 			3,
-			"2. Вылет из ствола (120 м/с) и реактивная струя",
-			"Пороховой заряд полностью сгорает в стволе, разгоняя гранату до 120 м/с. Пороховые газы истекают назад через раструб (опасная зона позади стрелка — до 30 м).",
+			"2. Вылет из ствола (120 м/с) и сброс заряда",
+			"Пороховой заряд сгорает в стволе, разгоняя гранату до 120 м/с; газы выходят назад через раструб (опасная зона до 30 м). Пенал заряда сбрасывается, освобождая 4 пера стабилизатора.",
 			false,
 			false,
 			true
@@ -685,7 +761,7 @@ func toggle_fire_shot() -> void:
 			2,
 			3,
 			"3. Полёт и маршевый двигатель (300 м/с)",
-			"На безопасном расстоянии 10–20 м от стрелка раскрывается стабилизатор, запускается реактивный двигатель (разгон до 300 м/с) и взводится взрыватель. Поверните камеру для осмотра гранаты в полёте.",
+			"Стабилизатор раскрыт, пороховой заряд сброшен. На безопасном расстоянии 10–20 м включается 6-сопловый реактивный двигатель (разгон до 300 м/с) и взводится взрыватель. Поверните камеру для осмотра.",
 			false,
 			false,
 			true
@@ -694,6 +770,29 @@ func toggle_fire_shot() -> void:
 	_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(f_end, false), "dur": 1.35, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
 	active_tween.tween_callback(func() -> void:
 		flight_spin_active = true
+	)
+
+func _trigger_stabilizer_unfold() -> void:
+	if stabilizer_root:
+		stabilizer_root.visible = true
+		stabilizer_root.rotation = Vector3.ZERO
+	for fh in stabilizer_fins:
+		fh.rotation_degrees = Vector3.ZERO
+	if fin_tween and fin_tween.is_valid():
+		fin_tween.kill()
+	fin_tween = create_tween()
+	fin_tween.tween_interval(0.20)
+	var first_f: bool = true
+	for fh in stabilizer_fins:
+		if first_f:
+			fin_tween.tween_property(fh, "rotation_degrees:y", 104.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			first_f = false
+		else:
+			fin_tween.parallel().tween_property(fh, "rotation_degrees:y", 104.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	fin_tween.tween_interval(0.10)
+	fin_tween.tween_callback(func() -> void:
+		if nodes_by_name.has("rocket_charge"):
+			nodes_by_name["rocket_charge"].visible = false
 	)
 
 func _trigger_launch_vfx() -> void:
@@ -926,8 +1025,17 @@ func _compute_targets_for(flags: Dictionary, is_exploded: bool) -> Dictionary:
 		_roll_rocket_around_bore(targets, -18.0, 0.025)
 	elif rstate == "flight_launch":
 		_roll_rocket_around_bore(targets, 45.0, 1.08)
+		if targets.has("rocket_charge"):
+			var rc_shed: Transform3D = init_transforms["rocket_charge"]
+			rc_shed.origin += Vector3(0.03, -0.14, 0.36)
+			rc_shed.basis = Basis(Vector3.RIGHT, deg_to_rad(28.0)) * rc_shed.basis
+			targets["rocket_charge"] = rc_shed
 	elif rstate == "flight_end":
 		_roll_rocket_around_bore(targets, 165.0, 2.62)
+		if targets.has("rocket_charge"):
+			var rc_gone: Transform3D = init_transforms["rocket_charge"]
+			rc_gone.origin += Vector3(0.06, -0.35, 0.32)
+			targets["rocket_charge"] = rc_gone
 
 	if flags["usm_detached"]:
 		var usm_drop := Vector3(0.0, -0.13, 0.0)
