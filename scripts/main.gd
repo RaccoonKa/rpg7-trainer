@@ -18,6 +18,7 @@ func _ready() -> void:
 	hud.exploded_requested.connect(controller.toggle_exploded_view)
 	hud.reset_camera_requested.connect(func() -> void: camera.reset_view(false))
 	controller.scenario_updated.connect(hud.update_scenario)
+	controller.camera_focus_requested.connect(func(t: Vector3, d: float, y: float, p: float) -> void: camera.focus_on(t, d, y, p, false))
 	controller._emit_idle()
 
 func _unhandled_key_input(event: InputEvent) -> void:

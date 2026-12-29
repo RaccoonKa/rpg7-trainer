@@ -4,15 +4,15 @@ extends Camera3D
 @export var default_distance: float = 1.35
 @export var default_yaw_deg: float = -35.0
 @export var default_pitch_deg: float = -18.0
-@export var min_distance: float = 0.28
+@export var min_distance: float = 0.24
 @export var max_distance: float = 3.2
 @export var min_pitch_deg: float = -75.0
 @export var max_pitch_deg: float = 75.0
 @export var rotate_speed: float = 0.006
 @export var pan_speed: float = 0.0012
 @export var zoom_step: float = 0.12
-@export var smooth_speed: float = 12.0
-@export var pan_limit: Vector3 = Vector3(0.8, 0.5, 1.2)
+@export var smooth_speed: float = 10.0
+@export var pan_limit: Vector3 = Vector3(0.8, 0.6, 1.2)
 
 var target: Vector3
 var desired_target: Vector3
@@ -29,10 +29,13 @@ func _ready() -> void:
 	reset_view(true)
 
 func reset_view(instant: bool = false) -> void:
-	desired_target = default_target
-	desired_distance = default_distance
-	desired_yaw = deg_to_rad(default_yaw_deg)
-	desired_pitch = deg_to_rad(default_pitch_deg)
+	focus_on(default_target, default_distance, default_yaw_deg, default_pitch_deg, instant)
+
+func focus_on(new_target: Vector3, new_distance: float, new_yaw_deg: float, new_pitch_deg: float, instant: bool = false) -> void:
+	desired_target = new_target
+	desired_distance = clamp(new_distance, min_distance, max_distance)
+	desired_yaw = deg_to_rad(new_yaw_deg)
+	desired_pitch = clamp(deg_to_rad(new_pitch_deg), deg_to_rad(min_pitch_deg), deg_to_rad(max_pitch_deg))
 	if instant:
 		target = desired_target
 		distance = desired_distance
