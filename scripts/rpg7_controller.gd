@@ -449,7 +449,7 @@ func _compute_targets() -> Dictionary:
 			_offset_node(targets, "hammer", usm_drop)
 			_offset_node(targets, "trigger", usm_drop)
 			_offset_node(targets, "rpg7_part_01", usm_drop)
-			_offset_node(targets, "rpg7_part_02", usm_drop)
+			_offset_node(targets, "rpg7_part_02", usm_drop + (Vector3(0.005, 0.0, 0.0) if current_flags["usm_cover_off"] else Vector3.ZERO))
 	elif current_flags["hammer_cocked"] and targets.has("hammer"):
 		var thc: Transform3D = targets["hammer"]
 		thc.basis = Basis(Vector3.RIGHT, deg_to_rad(-52.0)) * thc.basis
