@@ -33,7 +33,7 @@ var current_flags: Dictionary = {
 
 const CAM_FULL: Array = [Vector3(0.0, 0.14, 0.12), 1.38, -35.0, -16.0]
 const CAM_ROCKET: Array = [Vector3(0.0, 0.16, 0.52), 1.48, -38.0, -14.0]
-const CAM_USM: Array = [Vector3(-0.02, -0.02, 0.29), 0.52, -62.0, -10.0]
+const CAM_USM: Array = [Vector3(-0.03, -0.02, 0.285), 0.46, -72.0, -8.0]
 const CAM_FIRING_PIN: Array = [Vector3(0.0, 0.04, 0.25), 0.44, -48.0, -8.0]
 const CAM_TOP: Array = [Vector3(0.0, 0.22, 0.22), 0.85, -52.0, -24.0]
 
@@ -432,20 +432,20 @@ func _compute_targets() -> Dictionary:
 		_offset_node(targets, "rpg7_part_04", Vector3(-0.075, 0.0, 0.0))
 
 		if current_flags["usm_cover_off"]:
-			_offset_node(targets, "usm_cover", usm_drop + Vector3(-0.085, 0.0, 0.0))
-			_offset_node(targets, "usm_screws", usm_drop + Vector3(-0.125, 0.0, 0.0))
+			_offset_node(targets, "usm_cover", usm_drop + Vector3(-0.095, 0.0, 0.0))
+			_offset_node(targets, "usm_screws", usm_drop + Vector3(-0.135, 0.0, 0.0))
 		else:
 			_offset_node(targets, "usm_cover", usm_drop)
 			_offset_node(targets, "usm_screws", usm_drop)
 
 		if current_flags["usm_parts_out"]:
-			_offset_node(targets, "usm_mainspring", usm_drop + Vector3(-0.04, 0.0, -0.055))
+			_offset_node(targets, "usm_mainspring", usm_drop + Vector3(-0.048, 0.0, 0.0))
 			_offset_node(targets, "hammer", Vector3(0.0, -0.21, -0.055))
 			_offset_node(targets, "trigger", Vector3(0.0, -0.21, 0.055))
 			_offset_node(targets, "rpg7_part_01", usm_drop + Vector3(0.065, 0.0, 0.0))
 			_offset_node(targets, "rpg7_part_02", usm_drop + Vector3(-0.065, 0.0, 0.0))
 		else:
-			_offset_node(targets, "usm_mainspring", usm_drop + (Vector3(-0.025, 0.0, 0.0) if current_flags["usm_cover_off"] else Vector3.ZERO))
+			_offset_node(targets, "usm_mainspring", usm_drop)
 			_offset_node(targets, "hammer", usm_drop)
 			_offset_node(targets, "trigger", usm_drop)
 			_offset_node(targets, "rpg7_part_01", usm_drop)
