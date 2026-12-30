@@ -52,10 +52,10 @@ var current_flags: Dictionary = {
 	"sights_out": false,
 }
 
-const CAM_FULL: Array = [Vector3(0.10, 0.12, 0.06), 1.56, -30.0, -20.0]
+const CAM_FULL: Array = [Vector3(0.11, 0.12, 0.06), 1.62, -30.0, -21.0]
 const CAM_COVERS: Array = [Vector3(0.0, 0.15, 0.02), 1.56, -40.0, -15.0]
-const CAM_BAG: Array = [Vector3(0.26, 0.07, 0.10), 1.08, -24.0, -28.0]
-const CAM_ROCKET: Array = [Vector3(0.25, 0.08, 0.10), 1.15, -26.0, -24.0]
+const CAM_BAG: Array = [Vector3(0.28, 0.09, 0.08), 1.05, -22.0, -32.0]
+const CAM_ROCKET: Array = [Vector3(0.26, 0.11, 0.08), 1.15, -24.0, -26.0]
 const CAM_LOADED: Array = [Vector3(0.04, 0.15, 0.36), 1.65, -42.0, -15.0]
 const CAM_FIRE_START: Array = [Vector3(0.0, 0.16, 0.12), 1.68, -48.0, -14.0]
 const CAM_FIRE_LAUNCH: Array = [Vector3(0.0, 0.16, 0.68), 2.05, -46.0, -14.0]
@@ -562,7 +562,7 @@ func _collect_and_setup(node: Node) -> void:
 			mat = mat_canvas
 		elif mi.name == "cover_breech_strap" or mi.name == "cover_muzzle_strap" or mi.name == "bag_straps" or mi.name.begins_with("bag_clasp_"):
 			mat = mat_leather
-		elif mi.name.begins_with("rocket_"):
+		elif mi.name.begins_with("rocket_") or mi.name.begins_with("bag_spare_"):
 			mat = mat_rpg7_rocket
 		else:
 			mat = mat_rpg7
@@ -635,7 +635,10 @@ func toggle_load_rocket() -> void:
 		if not was_firing:
 			camera_focus_requested.emit(CAM_BAG[0], CAM_BAG[1], CAM_BAG[2], CAM_BAG[3])
 			var c_step1: String = "off" if was_covers_on else "aside"
-			_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags(c_step1, "in_bag", true), false), "dur": 0.45, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+			var f_top: Dictionary = _make_flags(c_step1, "in_bag", false)
+			f_top["bag_top_only"] = true
+			_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(f_top, false), "dur": 0.34, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+			_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags(c_step1, "in_bag", true), false), "dur": 0.34, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
 			_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_extract", true), false), "dur": 0.48, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
 			_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_align", true), false), "dur": 0.38, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
 			_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_assembled", true), false), "dur": 0.50, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
@@ -653,7 +656,7 @@ func toggle_load_rocket() -> void:
 			0,
 			0,
 			"Боевое положение (заряжен)",
-			"Клапаны сумки раскрыты, граната и пороховой заряд извлечены и свинчены вместе; чехлы гранатомёта сняты, выстрел ПГ-7В дослан в ствол и зафиксирован по вырезу.",
+			"Верхний и боковые клапаны 2-местной сумки раскрыты, граната и пороховой заряд из переднего кармана извлечены и свинчены вместе; чехлы сняты, выстрел ПГ-7В дослан в ствол.",
 			false,
 			true,
 			false
@@ -673,8 +676,11 @@ func toggle_load_rocket() -> void:
 		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_assembled", true), false), "dur": 0.38, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
 		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_align", true), false), "dur": 0.42, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
 		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_extract", true), false), "dur": 0.34, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
-		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("off", "in_bag", true), false), "dur": 0.46, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
-		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("on", "in_bag", false), false), "dur": 0.44, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("off", "in_bag", true), false), "dur": 0.44, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		var u_close_sides: Dictionary = _make_flags("off", "in_bag", false)
+		u_close_sides["bag_top_only"] = true
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(u_close_sides, false), "dur": 0.30, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("on", "in_bag", false), false), "dur": 0.36, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
 		_emit_idle()
 
 func toggle_fire_shot() -> void:
@@ -956,13 +962,16 @@ func _rotate_around_origin(targets: Dictionary, n: String, axis: Vector3, deg: f
 	var t := Transform3D(Basis(axis, deg_to_rad(deg)) * orig.basis, orig.origin)
 	targets[n] = t
 
+func _open_bag_top_only(targets: Dictionary) -> void:
+	_rotate_around_origin(targets, "bag_flap_top", Vector3.RIGHT, 124.0)
+	_rotate_around_origin(targets, "bag_clasp_top", Vector3.RIGHT, 124.0)
+
 func _open_bag_flaps(targets: Dictionary) -> void:
+	_open_bag_top_only(targets)
 	_rotate_around_origin(targets, "bag_flap_left", Vector3.BACK, 136.0)
-	_rotate_around_origin(targets, "bag_flap_right", Vector3.BACK, -126.0)
-	_rotate_around_origin(targets, "bag_clasp_right", Vector3.BACK, -126.0)
-	_rotate_around_origin(targets, "bag_flap_top", Vector3.RIGHT, 118.0)
-	_rotate_around_origin(targets, "bag_clasp_top", Vector3.RIGHT, 118.0)
-	_rotate_around_origin(targets, "bag_flap_pocket", Vector3.RIGHT, -145.0)
+	_rotate_around_origin(targets, "bag_clasp_left", Vector3.BACK, 136.0)
+	_rotate_around_origin(targets, "bag_flap_right", Vector3.BACK, -136.0)
+	_rotate_around_origin(targets, "bag_clasp_right", Vector3.BACK, -136.0)
 
 func _roll_rocket_around_bore(targets: Dictionary, roll_deg: float, z_offset: float) -> void:
 	var axis_pt := Vector3(0.0, 0.1621, 0.0)
@@ -1021,6 +1030,8 @@ func _compute_targets_for(flags: Dictionary, is_exploded: bool) -> Dictionary:
 
 	if flags.get("bag_open", false):
 		_open_bag_flaps(targets)
+	elif flags.get("bag_top_only", false):
+		_open_bag_top_only(targets)
 
 	var cstate: String = flags["covers_state"]
 	if cstate == "on":
@@ -1038,38 +1049,38 @@ func _compute_targets_for(flags: Dictionary, is_exploded: bool) -> Dictionary:
 
 	var rstate: String = flags["rocket_state"]
 	if rstate == "in_bag":
-		var g_bag := Vector3(0.25, -0.115, -0.44)
+		var g_bag := Vector3(0.237, -0.115, -0.44)
 		_offset_node(targets, "rocket_warhead", g_bag)
 		_offset_node(targets, "rocket_motor", g_bag)
-		_offset_node(targets, "rocket_charge", Vector3(0.345, -0.115, -0.14))
+		_offset_node(targets, "rocket_charge", Vector3(0.263, -0.060, -0.145))
 	elif rstate == "bag_extract":
-		var g_ext := Vector3(0.25, -0.02, 0.16)
+		var g_ext := Vector3(0.237, 0.03, 0.16)
 		_offset_node(targets, "rocket_warhead", g_ext)
 		_offset_node(targets, "rocket_motor", g_ext)
-		_offset_node(targets, "rocket_charge", Vector3(0.345, -0.02, 0.14))
+		_offset_node(targets, "rocket_charge", Vector3(0.263, 0.03, 0.12))
 	elif rstate == "bag_align":
-		var g_aln := Vector3(0.25, -0.02, 0.16)
+		var g_aln := Vector3(0.237, 0.03, 0.16)
 		_offset_node(targets, "rocket_warhead", g_aln)
 		_offset_node(targets, "rocket_motor", g_aln)
 		if targets.has("rocket_charge"):
 			var axis_pt := Vector3(0.0, 0.1621, 0.0)
 			var rot_c := Transform3D(Basis(Vector3.BACK, deg_to_rad(-180.0)), Vector3.ZERO)
 			var around_c := Transform3D(Basis.IDENTITY, axis_pt) * rot_c * Transform3D(Basis.IDENTITY, -axis_pt)
-			targets["rocket_charge"] = Transform3D(Basis.IDENTITY, Vector3(0.25, -0.02, 0.0)) * around_c * init_transforms["rocket_charge"]
+			targets["rocket_charge"] = Transform3D(Basis.IDENTITY, Vector3(0.237, 0.03, 0.0)) * around_c * init_transforms["rocket_charge"]
 	elif rstate == "bag_assembled":
-		var g_asm := Vector3(0.25, -0.02, 0.16)
+		var g_asm := Vector3(0.237, 0.03, 0.16)
 		_offset_node(targets, "rocket_warhead", g_asm)
 		_offset_node(targets, "rocket_motor", g_asm)
 		_offset_node(targets, "rocket_charge", g_asm)
 	elif rstate == "beside_front":
-		var bf := Vector3(0.25, 0.0, 0.62)
+		var bf := Vector3(0.237, 0.0, 0.62)
 		_offset_node(targets, "rocket_warhead", bf)
 		_offset_node(targets, "rocket_motor", bf)
 		_offset_node(targets, "rocket_charge", bf)
 	elif rstate == "beside_split":
-		_offset_node(targets, "rocket_warhead", Vector3(0.25, 0.02, -0.22))
-		_offset_node(targets, "rocket_motor", Vector3(0.25, 0.02, -0.34))
-		_offset_node(targets, "rocket_charge", Vector3(0.25, 0.02, -0.46))
+		_offset_node(targets, "rocket_warhead", Vector3(0.237, 0.06, -0.20))
+		_offset_node(targets, "rocket_motor", Vector3(0.237, 0.06, -0.32))
+		_offset_node(targets, "rocket_charge", Vector3(0.237, 0.06, -0.44))
 	elif rstate == "front_pre":
 		_roll_rocket_around_bore(targets, -18.0, 0.62)
 	elif rstate == "front_seat":
