@@ -41,7 +41,8 @@ var vfx_time: float = 0.0
 
 var current_flags: Dictionary = {
 	"covers_state": "on",
-	"rocket_state": "beside",
+	"rocket_state": "in_bag",
+	"bag_open": false,
 	"usm_detached": false,
 	"firing_pin_out": false,
 	"usm_cover_off": false,
@@ -51,10 +52,11 @@ var current_flags: Dictionary = {
 	"sights_out": false,
 }
 
-const CAM_FULL: Array = [Vector3(0.06, 0.12, 0.08), 1.48, -32.0, -18.0]
+const CAM_FULL: Array = [Vector3(0.10, 0.12, 0.06), 1.56, -30.0, -20.0]
 const CAM_COVERS: Array = [Vector3(0.0, 0.15, 0.02), 1.56, -40.0, -15.0]
-const CAM_ROCKET: Array = [Vector3(0.22, 0.08, 0.12), 1.15, -28.0, -22.0]
-const CAM_LOADED: Array = [Vector3(0.02, 0.15, 0.36), 1.62, -44.0, -14.0]
+const CAM_BAG: Array = [Vector3(0.26, 0.07, 0.10), 1.08, -24.0, -28.0]
+const CAM_ROCKET: Array = [Vector3(0.25, 0.08, 0.10), 1.15, -26.0, -24.0]
+const CAM_LOADED: Array = [Vector3(0.04, 0.15, 0.36), 1.65, -42.0, -15.0]
 const CAM_FIRE_START: Array = [Vector3(0.0, 0.16, 0.12), 1.68, -48.0, -14.0]
 const CAM_FIRE_LAUNCH: Array = [Vector3(0.0, 0.16, 0.68), 2.05, -46.0, -14.0]
 const CAM_FIRE_FLIGHT: Array = [Vector3(0.0, 0.16, 3.02), 1.12, -38.0, -14.0]
@@ -68,36 +70,36 @@ const SCENARIOS: Dictionary = {
 	"partial_disassembly": [
 		{
 			"title": "1. Снять чехлы (казённый и дульный)",
-			"desc": "Снять брезентовые защитные чехлы сначала с казённой (раструба), а затем с дульной части гранатомёта. У РПГ-7Д при необходимости разъединить ствол.",
-			"flags": {"covers_state": "off", "rocket_state": "beside"},
+			"desc": "Снять брезентовые защитные чехлы сначала с казённой (раструба), а затем с дульной части гранатомёта. Выстрел ПГ-7В остаётся в штатной брезентовой сумке. У РПГ-7Д при необходимости разъединить ствол.",
+			"flags": {"covers_state": "off", "rocket_state": "in_bag", "bag_open": false},
 			"highlight": ["cover_breech", "cover_breech_strap", "cover_muzzle", "cover_muzzle_strap"],
 			"cam": CAM_COVERS,
 		},
 		{
 			"title": "2. Отделить ударно-спусковой механизм",
 			"desc": "Положить гранатомёт планкой для кронштейна оптического прицела вниз. Ключом-отвёрткой утопить разрезную часть чеки, вытолкнуть её выколоткой и, взявшись за рукоятку, отделить УСМ от ствола.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside", "usm_detached": true},
+			"flags": {"covers_state": "aside", "rocket_state": "in_bag", "bag_open": false, "usm_detached": true},
 			"highlight": ["usm_housing", "usm_cover", "usm_screws", "hammer", "trigger", "rpg7_part_03", "rpg7_part_04"],
 			"cam": CAM_USM,
 		},
 		{
 			"title": "3. Отделить бойковый механизм",
 			"desc": "Повернуть гранатомёт бойковым механизмом вверх. Ключом-отвёрткой вывинтить ниппель и вынуть из основания боёк, пружину бойка и опорную втулку.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside", "usm_detached": true, "firing_pin_out": true},
+			"flags": {"covers_state": "aside", "rocket_state": "in_bag", "bag_open": false, "usm_detached": true, "firing_pin_out": true},
 			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_plug"],
 			"cam": CAM_FIRING_PIN,
 		},
 		{
 			"title": "4. Отделить крышку корпуса УСМ",
 			"desc": "Ключом-отвёрткой вывинтить четыре винта и снять крышку корпуса УСМ — открывается доступ к курку, боевой пружине со стержнем и спусковому крючку для чистки и смазки.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside", "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true},
+			"flags": {"covers_state": "aside", "rocket_state": "in_bag", "bag_open": false, "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true},
 			"highlight": ["usm_cover", "usm_screws", "usm_mainspring"],
 			"cam": CAM_USM,
 		},
 		{
 			"title": "5. Неполная разборка завершена",
 			"desc": "Основные узлы отделены для чистки, смазки и осмотра. Не применяйте излишних усилий и резких ударов. Для обратной сборки выберите режим «Сборка (после неполной)».",
-			"flags": {"covers_state": "aside", "rocket_state": "beside", "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true},
+			"flags": {"covers_state": "aside", "rocket_state": "in_bag", "bag_open": false, "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true},
 			"highlight": [],
 			"cam": CAM_FULL,
 		},
@@ -106,56 +108,56 @@ const SCENARIOS: Dictionary = {
 		{
 			"title": "1. Снять чехлы (казённый и дульный)",
 			"desc": "Полная разборка проводится при сильном загрязнении, после дождя/снега, при смене смазки или ремонте. Снять брезентовые чехлы сначала с казённой, затем с дульной части гранатомёта.",
-			"flags": {"covers_state": "off", "rocket_state": "beside"},
+			"flags": {"covers_state": "off", "rocket_state": "in_bag", "bag_open": false},
 			"highlight": ["cover_breech", "cover_breech_strap", "cover_muzzle", "cover_muzzle_strap"],
 			"cam": CAM_COVERS,
 		},
 		{
-			"title": "2. Разделить выстрел ПГ-7В",
-			"desc": "Отделить пороховой заряд от реактивного двигателя и осмотреть боевую часть гранаты.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split"},
+			"title": "2. Извлечь и осмотреть части выстрела ПГ-7В",
+			"desc": "Раскрыть клапаны брезентовой сумки, извлечь гранату и отдельно пороховой заряд из бокового кармана, осмотреть боевую часть, реактивный двигатель и пороховой заряд.",
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true},
 			"highlight": ["rocket_warhead", "rocket_motor", "rocket_charge"],
 			"cam": CAM_ROCKET,
 		},
 		{
 			"title": "3. Отделить ударно-спусковой механизм",
 			"desc": "Утопить ключом-отвёрткой разрезную часть чеки, вытолкнуть её выколоткой и отделить ударно-спусковой механизм с рукояткой от ствола.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "usm_detached": true},
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true, "usm_detached": true},
 			"highlight": ["usm_housing", "usm_cover", "usm_screws", "hammer", "trigger", "rpg7_part_03", "rpg7_part_04"],
 			"cam": CAM_USM,
 		},
 		{
 			"title": "4. Разобрать бойковый механизм",
 			"desc": "Вывинтить ниппель ключом-отвёрткой, извлечь пружину и боёк из основания.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "usm_detached": true, "firing_pin_out": true},
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true, "usm_detached": true, "firing_pin_out": true},
 			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_plug"],
 			"cam": CAM_FIRING_PIN,
 		},
 		{
 			"title": "5. Разобрать УСМ",
 			"desc": "Вывинтить 4 винта и снять крышку корпуса УСМ; извлечь стержень с боевой пружиной, курок и спусковой крючок. Важно по НСД: отделять шептало при войсковой разборке запрещается!",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true},
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true, "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true},
 			"highlight": ["usm_cover", "usm_screws", "usm_mainspring", "hammer", "trigger"],
 			"cam": CAM_USM,
 		},
 		{
 			"title": "6. Ослабить хомуты и осмотреть накладки",
 			"desc": "Вывинтить винты стяжных хомутов, сдвинуть хомуты и отделить деревянные теплозащитные накладки от трубы ствола.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true, "clamp_out": true},
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true, "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true, "clamp_out": true},
 			"highlight": ["barrel_clamp", "clamp_bolt", "clamp_nut"],
 			"cam": CAM_TOP,
 		},
 		{
 			"title": "7. Демонтировать прицельные приспособления",
 			"desc": "При ремонте или глубокой чистке демонтируются узлы механического прицела: прицельная планка с хомутиком, мушка и основания прицела.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true, "clamp_out": true, "sights_out": true},
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true, "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true, "clamp_out": true, "sights_out": true},
 			"highlight": ["sight", "sight_adjust", "rear_sight_base", "front_sight", "front_sight_base", "front_sight_post"],
 			"cam": CAM_TOP,
 		},
 		{
 			"title": "8. Полная разборка завершена",
 			"desc": "Все узлы гранатомёта и выстрела разобраны для глубокой чистки, смены смазки или ремонта. Для обратной сборки выберите режим «Сборка (после полной)».",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true, "clamp_out": true, "sights_out": true},
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true, "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true, "clamp_out": true, "sights_out": true},
 			"highlight": [],
 			"cam": CAM_FULL,
 		},
@@ -164,42 +166,42 @@ const SCENARIOS: Dictionary = {
 		{
 			"title": "1. Присоединить крышку корпуса УСМ",
 			"desc": "Поставить на место крышку корпуса УСМ и ввинтить четыре винта (у гранатомёта с ночным прицелом сначала ввинтить два нижних винта, затем верхними закрепить основание светоблокировки).",
-			"flags": {"covers_state": "aside", "rocket_state": "beside", "usm_detached": true, "firing_pin_out": true},
+			"flags": {"covers_state": "aside", "rocket_state": "in_bag", "bag_open": false, "usm_detached": true, "firing_pin_out": true},
 			"highlight": ["usm_cover", "usm_screws", "usm_housing"],
 			"cam": CAM_USM,
 		},
 		{
 			"title": "2. Присоединить бойковый механизм",
 			"desc": "Надеть на боёк пружину, вставить боёк с пружиной в основание бойкового механизма, ввинтить ниппель ключом-отвёрткой до упора.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside", "usm_detached": true},
+			"flags": {"covers_state": "aside", "rocket_state": "in_bag", "bag_open": false, "usm_detached": true},
 			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_plug"],
 			"cam": CAM_FIRING_PIN,
 		},
 		{
 			"title": "3. Присоединить УСМ к стволу",
 			"desc": "Ввести выступ основания бойкового механизма в вырез на корпусе УСМ, прижать УСМ к стволу и вставить чеку в отверстие.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside"},
+			"flags": {"covers_state": "aside", "rocket_state": "in_bag", "bag_open": false},
 			"highlight": ["usm_housing", "rpg7_part_03", "rpg7_part_04"],
 			"cam": CAM_USM,
 		},
 		{
 			"title": "4. Проверить правильность сборки",
 			"desc": "Поставить курок на боевой взвод и нажать на спусковой крючок — убедиться в чёткой работе УСМ и энергичном ударе курка по бойку.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside", "hammer_cocked": true},
+			"flags": {"covers_state": "aside", "rocket_state": "in_bag", "bag_open": false, "hammer_cocked": true},
 			"highlight": ["hammer", "trigger"],
 			"cam": CAM_USM,
 		},
 		{
 			"title": "5. Спуск курка и надевание чехлов",
 			"desc": "Спустить курок, сложить мушку и надеть защитные брезентовые чехлы сначала на дульную, а затем на казённую часть гранатомёта.",
-			"flags": {"covers_state": "on", "rocket_state": "beside"},
+			"flags": {"covers_state": "on", "rocket_state": "in_bag", "bag_open": false},
 			"highlight": ["cover_breech", "cover_breech_strap", "cover_muzzle", "cover_muzzle_strap"],
 			"cam": CAM_COVERS,
 		},
 		{
 			"title": "6. Сборка после неполной разборки завершена",
-			"desc": "Гранатомёт полностью собран, проверен и зачехлён после неполной разборки. Выстрел ПГ-7В размещён рядом.",
-			"flags": {"covers_state": "on", "rocket_state": "beside"},
+			"desc": "Гранатомёт полностью собран, проверен и зачехлён после неполной разборки. Выстрел ПГ-7В уложен в штатную сумку.",
+			"flags": {"covers_state": "on", "rocket_state": "in_bag", "bag_open": false},
 			"highlight": [],
 			"cam": CAM_FULL,
 		},
@@ -208,56 +210,56 @@ const SCENARIOS: Dictionary = {
 		{
 			"title": "1. Установить прицельные приспособления",
 			"desc": "Установить на ствол основания и узлы механического прицела: прицельную планку с хомутиком и мушку.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true, "clamp_out": true},
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true, "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true, "clamp_out": true},
 			"highlight": ["sight", "sight_adjust", "rear_sight_base", "front_sight", "front_sight_base", "front_sight_post"],
 			"cam": CAM_TOP,
 		},
 		{
 			"title": "2. Установить накладки и затянуть хомут",
 			"desc": "Надеть деревянные теплозащитные накладки на ствол, надвинуть стяжные хомуты и надёжно затянуть их винты с гайками.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true},
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true, "usm_detached": true, "firing_pin_out": true, "usm_cover_off": true, "usm_parts_out": true},
 			"highlight": ["barrel_clamp", "clamp_bolt", "clamp_nut"],
 			"cam": CAM_TOP,
 		},
 		{
 			"title": "3. Собрать УСМ и крышку корпуса",
 			"desc": "Установить в корпус УСМ курок, боевую пружину со стержнем и спусковой крючок, затем закрыть крышку и ввинтить четыре винта.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "usm_detached": true, "firing_pin_out": true},
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true, "usm_detached": true, "firing_pin_out": true},
 			"highlight": ["usm_housing", "usm_cover", "usm_screws", "usm_mainspring", "hammer", "trigger"],
 			"cam": CAM_USM,
 		},
 		{
 			"title": "4. Присоединить бойковый механизм",
 			"desc": "Собрать боёк с пружиной, вставить в основание и закрутить ниппель ключом-отвёрткой до упора.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "usm_detached": true},
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true, "usm_detached": true},
 			"highlight": ["firing_pin", "firing_pin_spring", "firing_pin_plug"],
 			"cam": CAM_FIRING_PIN,
 		},
 		{
 			"title": "5. Присоединить УСМ и вставить чеку",
 			"desc": "Совместить выступ основания бойкового механизма с вырезом на корпусе УСМ, прижать УСМ к стволу и зафиксировать чекой.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside_split"},
+			"flags": {"covers_state": "aside", "rocket_state": "beside_split", "bag_open": true},
 			"highlight": ["usm_housing", "rpg7_part_03", "rpg7_part_04"],
 			"cam": CAM_USM,
 		},
 		{
-			"title": "6. Проверить УСМ и собрать выстрел",
-			"desc": "Поставить курок на боевой взвод и проверить спуск; соединить пороховой заряд с двигателем и боевой частью выстрела ПГ-7В.",
-			"flags": {"covers_state": "aside", "rocket_state": "beside", "hammer_cocked": true},
+			"title": "6. Проверить УСМ и уложить выстрел в сумку",
+			"desc": "Поставить курок на боевой взвод и проверить спуск; уложить боевую часть с двигателем в основное отделение сумки, а пороховой заряд — в боковой карман.",
+			"flags": {"covers_state": "aside", "rocket_state": "in_bag", "bag_open": true, "hammer_cocked": true},
 			"highlight": ["hammer", "rocket_warhead", "rocket_motor", "rocket_charge"],
-			"cam": CAM_ROCKET,
+			"cam": CAM_BAG,
 		},
 		{
-			"title": "7. Спуск курка и надевание чехлов",
-			"desc": "Спустить курок, сложить мушку и надеть защитные брезентовые чехлы сначала на дульную, затем на казённую часть гранатомёта.",
-			"flags": {"covers_state": "on", "rocket_state": "beside"},
-			"highlight": ["cover_breech", "cover_breech_strap", "cover_muzzle", "cover_muzzle_strap"],
-			"cam": CAM_COVERS,
+			"title": "7. Закрыть сумку и надеть чехлы",
+			"desc": "Спустить курок, сложить мушку, закрыть клапаны брезентовой сумки и надеть защитные чехлы сначала на дульную, затем на казённую часть гранатомёта.",
+			"flags": {"covers_state": "on", "rocket_state": "in_bag", "bag_open": false},
+			"highlight": ["cover_breech", "cover_breech_strap", "cover_muzzle", "cover_muzzle_strap", "bag_flap_left", "bag_flap_right", "bag_flap_top"],
+			"cam": CAM_FULL,
 		},
 		{
 			"title": "8. Полная сборка завершена",
-			"desc": "Гранатомёт полностью собран после полной разборки, работа механизмов проверена, защитные чехлы надеты.",
-			"flags": {"covers_state": "on", "rocket_state": "beside"},
+			"desc": "Гранатомёт полностью собран после полной разборки, работа механизмов проверена, выстрел уложен в сумку, защитные чехлы надеты.",
+			"flags": {"covers_state": "on", "rocket_state": "in_bag", "bag_open": false},
 			"highlight": [],
 			"cam": CAM_FULL,
 		},
@@ -556,9 +558,9 @@ func _collect_and_setup(node: Node) -> void:
 			mat = interior_mat
 		elif mi.name == "usm_cover":
 			mat = mat_usm_cover
-		elif mi.name == "cover_breech" or mi.name == "cover_muzzle":
+		elif mi.name == "cover_breech" or mi.name == "cover_muzzle" or mi.name == "bag_body" or mi.name.begins_with("bag_flap_"):
 			mat = mat_canvas
-		elif mi.name == "cover_breech_strap" or mi.name == "cover_muzzle_strap":
+		elif mi.name == "cover_breech_strap" or mi.name == "cover_muzzle_strap" or mi.name == "bag_straps" or mi.name.begins_with("bag_clasp_"):
 			mat = mat_leather
 		elif mi.name.begins_with("rocket_"):
 			mat = mat_rpg7_rocket
@@ -624,47 +626,55 @@ func toggle_load_rocket() -> void:
 	if rocket_loaded:
 		current_flags["covers_state"] = "aside"
 		current_flags["rocket_state"] = "loaded"
+		current_flags["bag_open"] = true
 		_highlight_nodes(["rocket_warhead", "rocket_motor", "rocket_charge"])
-		var stages: Array = []
-		if was_covers_on:
-			var f1: Dictionary = _make_flags("off", "beside")
-			stages.append({"targets": _compute_targets_for(f1, false), "dur": 0.40, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		if active_tween and active_tween.is_valid():
+			active_tween.kill()
+		active_tween = create_tween()
+		active_tween.set_parallel(false)
 		if not was_firing:
-			var f2a: Dictionary = _make_flags("aside", "beside_front")
-			stages.append({"targets": _compute_targets_for(f2a, false), "dur": 0.42, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
-		var f2b: Dictionary = _make_flags("aside", "front_pre")
-		stages.append({"targets": _compute_targets_for(f2b, false), "dur": 0.36, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
-		var f3: Dictionary = _make_flags("aside", "front_seat")
-		stages.append({"targets": _compute_targets_for(f3, false), "dur": 0.72, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
-		var f4: Dictionary = _make_flags("aside", "loaded")
-		stages.append({"targets": _compute_targets_for(f4, false), "dur": 0.25, "trans": Tween.TRANS_BACK, "ease": Tween.EASE_OUT})
-		_animate_sequence(stages)
-		camera_focus_requested.emit(CAM_LOADED[0], CAM_LOADED[1], CAM_LOADED[2], CAM_LOADED[3])
+			camera_focus_requested.emit(CAM_BAG[0], CAM_BAG[1], CAM_BAG[2], CAM_BAG[3])
+			var c_step1: String = "off" if was_covers_on else "aside"
+			_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags(c_step1, "in_bag", true), false), "dur": 0.45, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+			_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_extract", true), false), "dur": 0.48, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+			_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_align", true), false), "dur": 0.38, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+			_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_assembled", true), false), "dur": 0.50, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
+			active_tween.tween_callback(func() -> void:
+				camera_focus_requested.emit(CAM_LOADED[0], CAM_LOADED[1], CAM_LOADED[2], CAM_LOADED[3])
+			)
+			_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "beside_front", true), false), "dur": 0.40, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		else:
+			camera_focus_requested.emit(CAM_LOADED[0], CAM_LOADED[1], CAM_LOADED[2], CAM_LOADED[3])
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "front_pre", true), false), "dur": 0.34, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "front_seat", true), false), "dur": 0.68, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "loaded", true), false), "dur": 0.24, "trans": Tween.TRANS_BACK, "ease": Tween.EASE_OUT})
 		scenario_updated.emit(
 			"",
 			0,
 			0,
 			"Боевое положение (заряжен)",
-			"Чехлы сняты и убраны в сторону, мушка поднята, выстрел ПГ-7В плавно дослан в ствол гранатомёта и зафиксирован по вырезу.",
+			"Клапаны сумки раскрыты, граната и пороховой заряд извлечены и свинчены вместе; чехлы гранатомёта сняты, выстрел ПГ-7В дослан в ствол и зафиксирован по вырезу.",
 			false,
 			true,
 			false
 		)
 	else:
 		_clear_highlight()
-		var stages: Array = []
-		var u1: Dictionary = _make_flags("aside", "front_seat")
-		stages.append({"targets": _compute_targets_for(u1, false), "dur": 0.22, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_OUT})
-		var u2: Dictionary = _make_flags("aside", "front_pre")
-		stages.append({"targets": _compute_targets_for(u2, false), "dur": 0.72, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
-		var u2b: Dictionary = _make_flags("aside", "beside_front")
-		stages.append({"targets": _compute_targets_for(u2b, false), "dur": 0.34, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
-		var u3: Dictionary = _make_flags("off", "beside")
-		stages.append({"targets": _compute_targets_for(u3, false), "dur": 0.44, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
-		var u4: Dictionary = _make_flags("on", "beside")
-		stages.append({"targets": _compute_targets_for(u4, false), "dur": 0.42, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
-		_animate_sequence(stages)
-		camera_focus_requested.emit(CAM_FULL[0], CAM_FULL[1], CAM_FULL[2], CAM_FULL[3])
+		if active_tween and active_tween.is_valid():
+			active_tween.kill()
+		active_tween = create_tween()
+		active_tween.set_parallel(false)
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "front_seat", true), false), "dur": 0.22, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_OUT})
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "front_pre", true), false), "dur": 0.68, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "beside_front", true), false), "dur": 0.32, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		active_tween.tween_callback(func() -> void:
+			camera_focus_requested.emit(CAM_FULL[0], CAM_FULL[1], CAM_FULL[2], CAM_FULL[3])
+		)
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_assembled", true), false), "dur": 0.38, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_align", true), false), "dur": 0.42, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("aside", "bag_extract", true), false), "dur": 0.34, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("off", "in_bag", true), false), "dur": 0.46, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		_append_stage_to_tween(active_tween, {"targets": _compute_targets_for(_make_flags("on", "in_bag", false), false), "dur": 0.44, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
 		_emit_idle()
 
 func toggle_fire_shot() -> void:
@@ -676,13 +686,10 @@ func toggle_fire_shot() -> void:
 		current_step = 0
 		_reset_flags()
 		_clear_highlight()
-		var r1: Dictionary = _make_flags("aside", "beside_front")
-		var r2: Dictionary = _make_flags("off", "beside")
-		var r3: Dictionary = _make_flags("on", "beside")
 		_animate_sequence([
-			{"targets": _compute_targets_for(r1, false), "dur": 0.45, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
-			{"targets": _compute_targets_for(r2, false), "dur": 0.40, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
-			{"targets": _compute_targets_for(r3, false), "dur": 0.40, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
+			{"targets": _compute_targets_for(_make_flags("aside", "bag_extract", true), false), "dur": 0.42, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
+			{"targets": _compute_targets_for(_make_flags("off", "in_bag", true), false), "dur": 0.42, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
+			{"targets": _compute_targets_for(_make_flags("on", "in_bag", false), false), "dur": 0.42, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
 		])
 		camera_focus_requested.emit(CAM_FULL[0], CAM_FULL[1], CAM_FULL[2], CAM_FULL[3])
 		_emit_idle()
@@ -700,6 +707,7 @@ func toggle_fire_shot() -> void:
 	_reset_flags()
 	current_flags["covers_state"] = "aside"
 	current_flags["rocket_state"] = "flight_end"
+	current_flags["bag_open"] = true
 
 	if active_tween and active_tween.is_valid():
 		active_tween.kill()
@@ -708,19 +716,22 @@ func toggle_fire_shot() -> void:
 
 	var pre_stages: Array = []
 	if not already_loaded:
-		if was_covers_on:
-			pre_stages.append({"targets": _compute_targets_for(_make_flags("off", "beside"), false), "dur": 0.32, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
-		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "beside_front"), false), "dur": 0.32, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
-		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "front_pre"), false), "dur": 0.28, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
-		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "loaded"), false), "dur": 0.55, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
+		var c1: String = "off" if was_covers_on else "aside"
+		pre_stages.append({"targets": _compute_targets_for(_make_flags(c1, "in_bag", true), false), "dur": 0.30, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "bag_extract", true), false), "dur": 0.32, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "bag_align", true), false), "dur": 0.26, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "bag_assembled", true), false), "dur": 0.34, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
+		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "beside_front", true), false), "dur": 0.30, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "front_pre", true), false), "dur": 0.26, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT})
+		pre_stages.append({"targets": _compute_targets_for(_make_flags("aside", "loaded", true), false), "dur": 0.52, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT})
 	for st in pre_stages:
 		_append_stage_to_tween(active_tween, st)
 
-	var f_cock: Dictionary = _make_flags("aside", "loaded")
+	var f_cock: Dictionary = _make_flags("aside", "loaded", true)
 	f_cock["hammer_cocked"] = true
-	var f_strike: Dictionary = _make_flags("aside", "loaded")
-	var f_launch: Dictionary = _make_flags("aside", "flight_launch")
-	var f_end: Dictionary = _make_flags("aside", "flight_end")
+	var f_strike: Dictionary = _make_flags("aside", "loaded", true)
+	var f_launch: Dictionary = _make_flags("aside", "flight_launch", true)
+	var f_end: Dictionary = _make_flags("aside", "flight_end", true)
 
 	active_tween.tween_callback(func() -> void:
 		camera_focus_requested.emit(CAM_FIRE_START[0], CAM_FIRE_START[1], CAM_FIRE_START[2], CAM_FIRE_START[3])
@@ -854,10 +865,11 @@ func toggle_exploded_view() -> void:
 		camera_focus_requested.emit(CAM_FULL[0], CAM_FULL[1], CAM_FULL[2], CAM_FULL[3])
 		_emit_idle()
 
-func _make_flags(cstate: String, rstate: String) -> Dictionary:
+func _make_flags(cstate: String, rstate: String, bag_is_open: bool = false) -> Dictionary:
 	return {
 		"covers_state": cstate,
 		"rocket_state": rstate,
+		"bag_open": bag_is_open,
 		"usm_detached": false,
 		"firing_pin_out": false,
 		"usm_cover_off": false,
@@ -868,7 +880,7 @@ func _make_flags(cstate: String, rstate: String) -> Dictionary:
 	}
 
 func _reset_flags() -> void:
-	current_flags = _make_flags("on", "beside")
+	current_flags = _make_flags("on", "in_bag", false)
 
 func _emit_idle() -> void:
 	scenario_updated.emit(
@@ -876,7 +888,7 @@ func _emit_idle() -> void:
 		0,
 		0,
 		"Походное положение",
-		"Гранатомёт зачехлён, выстрел ПГ-7В размещён рядом. Выберите режим разборки/сборки, «Зарядить выстрел» или «Выстрел в полёте».",
+		"Гранатомёт зачехлён, а выстрел ПГ-7В в разобранном виде находится в штатной брезентовой сумке (граната в основном отсеке, пороховой заряд — в боковом кармане). Выберите режим разборки/сборки, «Зарядить выстрел» или «Выстрел в полёте».",
 		false,
 		false,
 		false
@@ -892,8 +904,8 @@ func _apply_current_step(extract_first: bool = false) -> void:
 			current_flags[k] = step_flags[k]
 	_highlight_nodes(step["highlight"])
 	if extract_first:
-		var pre1: Dictionary = _make_flags("aside", "front_pre")
-		var pre2: Dictionary = _make_flags("aside", "beside_front")
+		var pre1: Dictionary = _make_flags("aside", "front_pre", true)
+		var pre2: Dictionary = _make_flags("aside", "beside_front", true)
 		var stages: Array = [
 			{"targets": _compute_targets_for(pre1, false), "dur": 0.55, "trans": Tween.TRANS_SINE, "ease": Tween.EASE_IN_OUT},
 			{"targets": _compute_targets_for(pre2, false), "dur": 0.30, "trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_IN_OUT},
@@ -936,6 +948,21 @@ func _fold_front_sight(targets: Dictionary) -> void:
 	targets["front_sight"] = around_pivot * init_transforms["front_sight"]
 	if targets.has("front_sight_post"):
 		targets["front_sight_post"] = around_pivot * init_transforms["front_sight_post"]
+
+func _rotate_around_origin(targets: Dictionary, n: String, axis: Vector3, deg: float) -> void:
+	if not targets.has(n):
+		return
+	var orig: Transform3D = init_transforms[n]
+	var t := Transform3D(Basis(axis, deg_to_rad(deg)) * orig.basis, orig.origin)
+	targets[n] = t
+
+func _open_bag_flaps(targets: Dictionary) -> void:
+	_rotate_around_origin(targets, "bag_flap_left", Vector3.BACK, 136.0)
+	_rotate_around_origin(targets, "bag_flap_right", Vector3.BACK, -126.0)
+	_rotate_around_origin(targets, "bag_clasp_right", Vector3.BACK, -126.0)
+	_rotate_around_origin(targets, "bag_flap_top", Vector3.RIGHT, 118.0)
+	_rotate_around_origin(targets, "bag_clasp_top", Vector3.RIGHT, 118.0)
+	_rotate_around_origin(targets, "bag_flap_pocket", Vector3.RIGHT, -145.0)
 
 func _roll_rocket_around_bore(targets: Dictionary, roll_deg: float, z_offset: float) -> void:
 	var axis_pt := Vector3(0.0, 0.1621, 0.0)
@@ -989,7 +1016,11 @@ func _compute_targets_for(flags: Dictionary, is_exploded: bool) -> Dictionary:
 		}
 		for n in offsets.keys():
 			_offset_node(targets, n, offsets[n])
+		_open_bag_flaps(targets)
 		return targets
+
+	if flags.get("bag_open", false):
+		_open_bag_flaps(targets)
 
 	var cstate: String = flags["covers_state"]
 	if cstate == "on":
@@ -1006,21 +1037,39 @@ func _compute_targets_for(flags: Dictionary, is_exploded: bool) -> Dictionary:
 		_offset_node(targets, "cover_muzzle_strap", Vector3(-0.22, -0.125, -0.22))
 
 	var rstate: String = flags["rocket_state"]
-	if rstate == "beside":
-		var base_side := Vector3(0.22, -0.115, -0.34)
-		_offset_node(targets, "rocket_warhead", base_side)
-		_offset_node(targets, "rocket_motor", base_side)
-		_offset_node(targets, "rocket_charge", base_side)
+	if rstate == "in_bag":
+		var g_bag := Vector3(0.25, -0.115, -0.44)
+		_offset_node(targets, "rocket_warhead", g_bag)
+		_offset_node(targets, "rocket_motor", g_bag)
+		_offset_node(targets, "rocket_charge", Vector3(0.345, -0.115, -0.14))
+	elif rstate == "bag_extract":
+		var g_ext := Vector3(0.25, -0.02, 0.16)
+		_offset_node(targets, "rocket_warhead", g_ext)
+		_offset_node(targets, "rocket_motor", g_ext)
+		_offset_node(targets, "rocket_charge", Vector3(0.345, -0.02, 0.14))
+	elif rstate == "bag_align":
+		var g_aln := Vector3(0.25, -0.02, 0.16)
+		_offset_node(targets, "rocket_warhead", g_aln)
+		_offset_node(targets, "rocket_motor", g_aln)
+		if targets.has("rocket_charge"):
+			var axis_pt := Vector3(0.0, 0.1621, 0.0)
+			var rot_c := Transform3D(Basis(Vector3.BACK, deg_to_rad(-180.0)), Vector3.ZERO)
+			var around_c := Transform3D(Basis.IDENTITY, axis_pt) * rot_c * Transform3D(Basis.IDENTITY, -axis_pt)
+			targets["rocket_charge"] = Transform3D(Basis.IDENTITY, Vector3(0.25, -0.02, 0.0)) * around_c * init_transforms["rocket_charge"]
+	elif rstate == "bag_assembled":
+		var g_asm := Vector3(0.25, -0.02, 0.16)
+		_offset_node(targets, "rocket_warhead", g_asm)
+		_offset_node(targets, "rocket_motor", g_asm)
+		_offset_node(targets, "rocket_charge", g_asm)
 	elif rstate == "beside_front":
-		var bf := Vector3(0.22, 0.0, 0.62)
+		var bf := Vector3(0.25, 0.0, 0.62)
 		_offset_node(targets, "rocket_warhead", bf)
 		_offset_node(targets, "rocket_motor", bf)
 		_offset_node(targets, "rocket_charge", bf)
 	elif rstate == "beside_split":
-		var base_split := Vector3(0.22, -0.115, -0.44)
-		_offset_node(targets, "rocket_warhead", base_split + Vector3(0.0, 0.0, 0.24))
-		_offset_node(targets, "rocket_motor", base_split + Vector3(0.0, 0.0, 0.12))
-		_offset_node(targets, "rocket_charge", base_split)
+		_offset_node(targets, "rocket_warhead", Vector3(0.25, 0.02, -0.22))
+		_offset_node(targets, "rocket_motor", Vector3(0.25, 0.02, -0.34))
+		_offset_node(targets, "rocket_charge", Vector3(0.25, 0.02, -0.46))
 	elif rstate == "front_pre":
 		_roll_rocket_around_bore(targets, -18.0, 0.62)
 	elif rstate == "front_seat":
